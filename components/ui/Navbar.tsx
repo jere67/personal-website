@@ -29,7 +29,7 @@ export const Navbar = ({
         initial={{ y: -100 }}
         animate={{ y: 0 }}
         transition={{ duration: 0.8, ease:[0.16, 1, 0.3, 1] }}
-        className={`fixed top-0 inset-x-0 z-[100] w-full flex justify-center transition-all duration-500 ${
+        className={`fixed top-0 inset-x-0 z-100 w-full flex justify-center transition-all duration-500 ${
           scrolled ? "py-4" : "py-6"
         }`}
       >
@@ -89,7 +89,7 @@ export const Navbar = ({
             initial={{ opacity: 0, backdropFilter: "blur(0px)" }}
             animate={{ opacity: 1, backdropFilter: "blur(16px)" }}
             exit={{ opacity: 0, backdropFilter: "blur(0px)" }}
-            className="fixed inset-0 z-[90] bg-[#050505]/95 flex flex-col items-center justify-center gap-8"
+            className="fixed inset-0 z-90 bg-[#050505]/95 flex flex-col items-center justify-center gap-8"
           >
             {navItems.map((item, i) => (
               <motion.div

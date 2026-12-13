@@ -24,7 +24,7 @@ const CodingHours = () => {
       href='https://wakatime.com/@jere67' 
       target='_blank' 
       rel="noreferrer"
-      className='w-full h-full flex flex-col justify-between p-8 hover:bg-white/[0.02] transition-colors cursor-pointer group'
+      className='w-full h-full flex flex-col justify-between p-8 hover:bg-white/2 transition-colors cursor-pointer group'
     >
       <div className='flex items-center justify-between w-full'>
         <div className='flex flex-col'>

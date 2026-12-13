@@ -62,7 +62,7 @@ const ProjectCard = ({ project, index }: { project: any, index: number }) => {
       >
         {/* Cinematic Image Frame - Floats up slightly */}
         <div 
-          className="relative w-full aspect-[16/10] rounded-2xl overflow-hidden mb-8"
+          className="relative w-full aspect-16/10 rounded-2xl overflow-hidden mb-8"
           style={{ transform: "translateZ(30px)" }} 
         >
           <div className="absolute inset-0 bg-neutral-900 animate-pulse" /> {/* Loading skeleton state */}
@@ -74,7 +74,7 @@ const ProjectCard = ({ project, index }: { project: any, index: number }) => {
             sizes="(max-width: 768px) 100vw, 50vw"
           />
           {/* Internal shadow overlay for depth */}
-          <div className="absolute inset-0 z-20 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
+          <div className="absolute inset-0 z-20 bg-linear-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
         </div>
 
         {/* Project Metadata - Floats up extremely high */}
@@ -86,14 +86,14 @@ const ProjectCard = ({ project, index }: { project: any, index: number }) => {
             <span className="text-xs font-mono text-neutral-600 group-hover:text-neutral-400 transition-colors">
               0{index + 1}
             </span>
-            <div className="h-[1px] flex-1 bg-neutral-800 group-hover:bg-neutral-600 transition-colors" />
+            <div className="h-px flex-1 bg-neutral-800 group-hover:bg-neutral-600 transition-colors" />
           </div>
 
           <h2 className="text-3xl md:text-4xl font-light tracking-tight text-neutral-300 group-hover:text-white transition-colors duration-300 mb-3 line-clamp-1">
             {project.title}
           </h2>
 
-          <p className="text-sm md:text-base text-neutral-500 font-light leading-relaxed line-clamp-2 mb-8">
+          <p className="text-sm md:text-base/6 text-neutral-500 font-light leading-relaxed line-clamp-2 mb-8">
             {project.des}
           </p>
 

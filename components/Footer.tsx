@@ -14,7 +14,7 @@ const Footer = ({ showContact }: { showContact: boolean }) => {
     <footer className="relative z-20 bg-[#050505] text-neutral-300 pt-12 pb-10 overflow-hidden" id="footer">
       
       {/* Subtle Bottom Glow */}
-      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[100vw] h-[300px] bg-[radial-gradient(ellipse_at_bottom,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none" />
+      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-screen h-[300px] bg-[radial-gradient(ellipse_at_bottom,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none" />
 
       <div className="relative z-10 w-full max-w-7xl mx-auto px-6 lg:px-12">
         

@@ -92,7 +92,7 @@ const SkillCategoryRow: React.FC<SkillCategoryRowProps> = ({
       <button
         onClick={onToggle}
         aria-expanded={isExpanded}
-        className="w-full flex items-center justify-between py-8 md:py-10 focus:outline-none transition-colors"
+        className="w-full flex items-center justify-between py-8 md:py-10 focus:outline-hidden transition-colors"
       >
         <div className="flex items-center gap-6 md:gap-12">
           <span className="text-xs font-mono text-neutral-700 group-hover:text-neutral-400 transition-colors duration-300">
@@ -131,7 +131,7 @@ const SkillCategoryRow: React.FC<SkillCategoryRowProps> = ({
                   href={skill.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group/skill flex flex-col items-center gap-4 focus:outline-none"
+                  className="group/skill flex flex-col items-center gap-4 focus:outline-hidden"
                   title={`Visit ${skill.skillName} website`}
                 >
                   {/* High-end Logo Container: small opaque default, full color + jump on hover */}

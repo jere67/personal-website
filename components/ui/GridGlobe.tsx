@@ -400,7 +400,7 @@ export function GlobeDemo() {
     <div className="flex items-center justify-center absolute inset-0 w-full h-full overflow-hidden mix-blend-screen">
       <div className="w-full relative px-4 h-[120%] lg:h-[150%] top-10 lg:top-24">
         {/* Soft bottom fade to prevent hard cutoffs */}
-        <div className="absolute w-full bottom-0 inset-x-0 h-40 bg-gradient-to-b from-transparent to-[#0a0a0a] z-40 pointer-events-none" />
+        <div className="absolute w-full bottom-0 inset-x-0 h-40 bg-linear-to-b from-transparent to-[#0a0a0a] z-40 pointer-events-none" />
         <div className="absolute w-full h-full z-10">
           <World data={sampleArcs} globeConfig={globeConfig} />
         </div>
