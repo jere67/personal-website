@@ -8,8 +8,10 @@ const CodingHours = () => {
     const fetchCodingHours = async () => {
       try {
         const response = await fetch('/api/wakatime')
+        if (!response.ok) throw new Error(`WakaTime route returned ${response.status}`)
         const data = await response.json()
-        setHours(Math.round(data.total_seconds / 60 / 60))
+        const totalSeconds = Number(data.total_seconds)
+        if (Number.isFinite(totalSeconds)) setHours(Math.round(totalSeconds / 60 / 60))
       } catch (error) {
         console.error('Error fetching coding hours:', error)
       }

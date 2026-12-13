@@ -12,7 +12,7 @@ export async function GET() {
     const response = await fetch(`https://wakatime.com/api/v1/users/current/all_time_since_today?api_key=${API_KEY}`)
 
     if (!response.ok) {
-      throw new Error('Failed to fetch data from WakaTime API.')
+      throw new Error(`WakaTime API responded with ${response.status} ${response.statusText}`)
     }
 
     const data = await response.json()

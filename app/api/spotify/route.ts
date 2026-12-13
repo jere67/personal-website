@@ -21,6 +21,9 @@ async function getAccessToken() {
       refresh_token: REFRESH_TOKEN as string
     })
   })
+  if (!response.ok) {
+    throw new Error(`Spotify token refresh responded with ${response.status} ${response.statusText}`)
+  }
   const data = await response.json()
   return data.access_token as string
 }
@@ -48,7 +51,7 @@ export async function GET() {
     }
 
     if (!response.ok) {
-      throw new Error('Failed to fetch data from Spotify API.')
+      throw new Error(`Spotify now-playing API responded with ${response.status} ${response.statusText}`)
     }
 
     const song = await response.json()
