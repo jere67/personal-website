@@ -73,7 +73,7 @@ const Footer = ({ showContact }: { showContact: boolean }) => {
             </div>
           </div>
 
-          {/* Center Column: Now Playing (Spotify, read through ListenBrainz) */}
+          {/* Center Column: Now Playing (SoundCloud or Spotify, read through ListenBrainz) */}
           <div className="w-full lg:w-auto flex justify-start lg:justify-center">
              <div className="flex flex-col gap-2">
                <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-neutral-500">Currently Playing</span>
