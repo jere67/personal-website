@@ -113,7 +113,7 @@ const Hero = () => {
 
   return (
     // Reduced mobile padding (pt-24 instead of pt-32) to bring content up
-    <section className="relative w-full min-h-screen bg-[#050505] flex items-center justify-center overflow-hidden pt-24 lg:pt-20 pb-12 lg:pb-16">
+    <section className="relative w-full min-h-screen bg-[#050505] flex items-center justify-center overflow-clip pt-24 lg:pt-20 pb-12 lg:pb-16">
       
       {/* 1. EMBEDDED STAR TREK WARP SPEED ENGINE */}
       <HyperdriveCanvas />

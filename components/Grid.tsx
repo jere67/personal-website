@@ -142,7 +142,7 @@ const About = () => {
   const time = useDetroitTime()
 
   return (
-    <section id="about" className="relative z-20 bg-[#050505] text-neutral-300 py-32 overflow-hidden">
+    <section id="about" className="relative z-20 bg-[#050505] text-neutral-300 py-32 overflow-clip">
       <AmbientLighting />
 
       <div className="relative z-10 w-full max-w-7xl mx-auto px-6 lg:px-12">

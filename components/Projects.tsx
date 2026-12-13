@@ -148,7 +148,7 @@ const ProjectCard = ({ project, index }: { project: (typeof projects)[number], i
 const Projects = () => {
   return (
     <section 
-      className="relative z-20 bg-[#050505] text-neutral-300 py-32 overflow-hidden selection:bg-white selection:text-black" 
+      className="relative z-20 bg-[#050505] text-neutral-300 py-32 overflow-clip selection:bg-white selection:text-black" 
       id="projects" 
       data-aos="fade-up" 
       data-aos-duration="700"

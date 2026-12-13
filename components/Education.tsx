@@ -14,7 +14,7 @@ const Education = () => {
   return (
     <section 
       id="education" 
-      className="relative z-20 bg-[#050505] text-neutral-300 py-32 overflow-hidden selection:bg-white selection:text-black"
+      className="relative z-20 bg-[#050505] text-neutral-300 py-32 overflow-clip selection:bg-white selection:text-black"
       data-aos="fade-up" 
       data-aos-duration="700"
     >
