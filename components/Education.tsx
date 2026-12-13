@@ -69,7 +69,7 @@ const Education = () => {
               
               <div className="border-t border-neutral-800/60">
                 <AnimatePresence initial={false}>
-                  {(isCoursesExpanded ? courses : courses.slice(0, INITIAL_VISIBLE_COURSES)).map((course, idx) => (
+                  {(isCoursesExpanded ? courses : courses.slice(0, INITIAL_VISIBLE_COURSES)).map((course) => (
                     <motion.div 
                       key={course.code}
                       initial={{ height: 0, opacity: 0 }}

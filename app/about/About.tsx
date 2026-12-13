@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useRef } from "react"
+import Image from "next/image"
 import { motion, AnimatePresence } from "motion/react"
 import { Canvas, useFrame } from "@react-three/fiber"
 import { OrbitControls, Html, Float } from "@react-three/drei"
@@ -68,7 +69,7 @@ const orbitalInterests =[
 ]
 
 // --- 3D COMPONENTS ---
-const Planet = ({ data, activeId, onClick }: { data: any, activeId: string, onClick: () => void }) => {
+const Planet = ({ data, activeId, onClick }: { data: (typeof orbitalInterests)[number], activeId: string, onClick: () => void }) => {
   const orbitRef = useRef<THREE.Group>(null)
   const planetRef = useRef<THREE.Mesh>(null)
   const [hovered, setHovered] = useState(false)
@@ -381,7 +382,7 @@ export default function AboutContent() {
                     
                     <div className="flex items-center gap-6 md:gap-8 w-full">
                       <div className="relative w-12 h-12 md:w-16 md:h-16 rounded-sm overflow-hidden shrink-0 border border-neutral-800 group-hover:border-neutral-500 transition-colors duration-500 bg-neutral-900">
-                        <img src={track.art} alt={track.title} className="w-full h-full object-cover opacity-50 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-500 group-hover:scale-110" />
+                        <Image src={track.art} alt={track.title} fill sizes="64px" className="object-cover opacity-50 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-500 group-hover:scale-110" />
                       </div>
                       
                       <div className="flex flex-col justify-center">
@@ -413,7 +414,7 @@ export default function AboutContent() {
                     
                     <div className="flex items-center gap-6 md:gap-8 w-full">
                       <div className="relative w-12 h-12 md:w-16 md:h-16 rounded-full overflow-hidden shrink-0 border border-neutral-800 group-hover:border-neutral-500 transition-colors duration-500 bg-neutral-900 shadow-[0_0_0_rgba(255,255,255,0)] group-hover:shadow-[0_0_20px_rgba(255,255,255,0.05)]">
-                        <img src={artist.art} alt={artist.name} className="w-full h-full object-cover opacity-50 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-500 group-hover:scale-110" />
+                        <Image src={artist.art} alt={artist.name} fill sizes="64px" className="object-cover opacity-50 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-500 group-hover:scale-110" />
                       </div>
                       
                       <div className="flex flex-col justify-center">

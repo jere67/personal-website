@@ -8,7 +8,7 @@ import SectionHeader from './ui/SectionHeader'
 import AmbientLighting from './ui/AmbientLighting'
 
 // Epic Spatial 3D Card Component
-const ProjectCard = ({ project, index }: { project: any, index: number }) => {
+const ProjectCard = ({ project, index }: { project: (typeof projects)[number], index: number }) => {
   const ref = useRef<HTMLAnchorElement>(null)
   
   // Mouse tracking values

@@ -1,7 +1,6 @@
 import Footer from "@/components/Footer";
 import React from "react";
 import { Projects } from "./Projects";
-import { TracingBeam } from "@/components/ui/TracingBeam";
 import { Navbar } from "@/components/ui/Navbar";
 import { navItems } from "@/data";
 

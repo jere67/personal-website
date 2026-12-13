@@ -1,9 +1,7 @@
-import React, { useRef } from 'react'
-import { motion, useInView } from 'motion/react';
+import React from 'react'
+import { motion } from 'motion/react';
 
 const AnimatedSignature = () => {
-  const ref = useRef(null);
-  const isVisible = useInView(ref);
 
   const draw = {
     hidden: {

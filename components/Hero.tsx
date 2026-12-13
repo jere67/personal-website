@@ -17,11 +17,12 @@ const HyperdriveCanvas = () => {
     if (!ctx) return
 
     let animationFrameId: number
-    let stars: { x: number; y: number; z: number; oZ: number }[] =[]
+    type WarpStar = { x: number; y: number; z: number; oZ: number }
+    let stars: WarpStar[] =[]
     const numStars = 240
     const warpSpeed = 15 // Velocity of passing stars
 
-    const resetStar = (star: any) => {
+    const resetStar = (star: WarpStar) => {
       star.x = (Math.random() - 0.5) * canvas.width * 2
       star.y = (Math.random() - 0.5) * canvas.height * 2
       star.z = canvas.width

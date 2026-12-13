@@ -21,35 +21,14 @@ type Project = {
   content: string;
 };
 
-export function Projects() {
-  const [active, setActive] = useState<Project | null>(null);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setActive(null);
-      }
-    }
-
-    if (active) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "auto";
-    }
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [active]);
-
-  useOutsideClick(ref, () => setActive(null));
-
-  const ProjectGrid = ({ data }: { data: Project[] }) => (
+// Module-level so React keeps the cards mounted when the modal opens or closes.
+function ProjectGrid({ data, onSelect }: { data: Project[]; onSelect: (project: Project) => void }) {
+  return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12 z-20 relative">
       {data.map((card) => (
         <motion.div
           key={card.title}
-          onClick={() => setActive(card)}
+          onClick={() => onSelect(card)}
           className="group flex flex-col cursor-pointer"
         >
           {/* Cinematic Image Frame */}
@@ -87,6 +66,30 @@ export function Projects() {
       ))}
     </div>
   );
+}
+
+export function Projects() {
+  const [active, setActive] = useState<Project | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setActive(null);
+      }
+    }
+
+    if (active) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "auto";
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [active]);
+
+  useOutsideClick(ref, () => setActive(null));
 
   return (
     <div className="w-full max-w-7xl mx-auto px-6 lg:px-12 pb-32">
@@ -221,22 +224,22 @@ export function Projects() {
       <div className="flex flex-col gap-10">
         <div>
           <SectionHeader label="Web Applications" className="mb-12 mt-20" />
-          <ProjectGrid data={webApplications} />
+          <ProjectGrid data={webApplications} onSelect={setActive} />
         </div>
 
         <div>
           <SectionHeader label="Data Science" className="mb-12 mt-20" />
-          <ProjectGrid data={dataScience} />
+          <ProjectGrid data={dataScience} onSelect={setActive} />
         </div>
 
         <div>
           <SectionHeader label="AI / Machine Learning" className="mb-12 mt-20" />
-          <ProjectGrid data={machineLearning} />
+          <ProjectGrid data={machineLearning} onSelect={setActive} />
         </div>
 
         <div>
           <SectionHeader label="Computer Science" className="mb-12 mt-20" />
-          <ProjectGrid data={computerScience} />
+          <ProjectGrid data={computerScience} onSelect={setActive} />
         </div>
       </div>
 

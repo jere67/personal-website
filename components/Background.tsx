@@ -2,18 +2,19 @@
 
 import React, { useState, useRef, Suspense } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Points, PointMaterial, Preload } from "@react-three/drei";
-// @ts-ignore
-import * as random from "maath/random/dist/maath-random.esm";
+import { Points, PointMaterial } from "@react-three/drei";
+import { random } from "maath";
+import type { Points as ThreePoints } from "three";
 
-const StarBackground = (props: any) => {
-  const ref: any = useRef(null);
+const StarBackground = () => {
+  const ref = useRef<ThreePoints>(null);
   const [sphere] = useState(() =>
     // Length must be a multiple of 3 (xyz per point), otherwise the last point is NaN.
-    random.inSphere(new Float32Array(5001), { radius: 1.2 })
+    random.inSphere(new Float32Array(5001), { radius: 1.2 }) as Float32Array
   );
 
-  useFrame((state, delta) => {
+  useFrame((_state, delta) => {
+    if (!ref.current) return;
     ref.current.rotation.x -= delta/10;
     ref.current.rotation.y -= delta/15;
   })
@@ -26,7 +27,6 @@ const StarBackground = (props: any) => {
         positions={sphere}
         stride={3}
         frustumCulled
-        {...props}
         >
             <PointMaterial
                 transparent
