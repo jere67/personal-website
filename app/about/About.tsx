@@ -1,7 +1,8 @@
 "use client"
 
 import React, { useState, useRef } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import Image from "next/image"
+import { motion, AnimatePresence } from "motion/react"
 import { Canvas, useFrame } from "@react-three/fiber"
 import { OrbitControls, Html, Float } from "@react-three/drei"
 import * as THREE from "three"
@@ -68,7 +69,7 @@ const orbitalInterests =[
 ]
 
 // --- 3D COMPONENTS ---
-const Planet = ({ data, activeId, onClick }: { data: any, activeId: string, onClick: () => void }) => {
+const Planet = ({ data, activeId, onClick }: { data: (typeof orbitalInterests)[number], activeId: string, onClick: () => void }) => {
   const orbitRef = useRef<THREE.Group>(null)
   const planetRef = useRef<THREE.Mesh>(null)
   const [hovered, setHovered] = useState(false)
@@ -149,7 +150,7 @@ const Planet = ({ data, activeId, onClick }: { data: any, activeId: string, onCl
           </Float>
 
           <Html center distanceFactor={15} position={[0, -data.size - 1, 0]}>
-            <div className={`px-2 py-1 transition-all duration-300 pointer-events-none whitespace-nowrap border rounded-full backdrop-blur-sm ${
+            <div className={`px-2 py-1 transition-all duration-300 pointer-events-none whitespace-nowrap border rounded-full backdrop-blur-xs ${
               isActive ? 'bg-white/10 border-white/40 text-white' : 'bg-black/50 border-white/10 text-neutral-400'
             }`}>
               <span className="text-[10px] font-mono tracking-widest uppercase shadow-black drop-shadow-md">
@@ -176,7 +177,7 @@ export default function AboutContent() {
           The <span className="italic text-neutral-500">Architect</span>
         </h1>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          <p className="text-xl md:text-2xl font-light text-neutral-300 leading-relaxed">
+          <p className="text-xl md:text-2xl/8 font-light text-neutral-300 leading-relaxed">
             I am a highly disciplined and results-oriented software engineer, eager to apply my skills to high-impact projects to optimize, grow, and deliver exceptional outcomes.
           </p>
           <div className="flex flex-col gap-6 text-neutral-500 font-light text-lg">
@@ -205,9 +206,9 @@ export default function AboutContent() {
                     0{i + 1}
                   </span>
                   
-                  <p className="text-lg md:text-2xl lg:text-3xl font-light text-neutral-400 leading-snug tracking-tight">
+                  <p className="text-lg md:text-2xl/8 lg:text-3xl/9 font-light text-neutral-400 leading-snug tracking-tight">
                     {item.prefix}{" "}
-                    <span className="text-white font-medium cursor-pointer relative inline-block after:content-[''] after:absolute after:w-full after:scale-x-0 after:h-[1px] after:bottom-0 after:left-0 after:bg-white after:origin-bottom-right after:transition-transform after:duration-300 group-hover:after:scale-x-100 group-hover:after:origin-bottom-left">
+                    <span className="text-white font-medium cursor-pointer relative inline-block after:content-[''] after:absolute after:w-full after:scale-x-0 after:h-px after:bottom-0 after:left-0 after:bg-white after:origin-bottom-right after:transition-transform after:duration-300 group-hover:after:scale-x-100 group-hover:after:origin-bottom-left">
                       {item.linkText}
                     </span>{" "}
                     {item.suffix}
@@ -271,7 +272,7 @@ export default function AboutContent() {
                     <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-neutral-400">
                       {activeInterest.subtitle}
                     </span>
-                    <div className="h-[1px] flex-1 bg-neutral-800" />
+                    <div className="h-px flex-1 bg-neutral-800" />
                     <span className="text-[10px] font-mono tracking-widest text-neutral-600">
                       {activeInterest.distance} AU
                     </span>
@@ -381,7 +382,7 @@ export default function AboutContent() {
                     
                     <div className="flex items-center gap-6 md:gap-8 w-full">
                       <div className="relative w-12 h-12 md:w-16 md:h-16 rounded-sm overflow-hidden shrink-0 border border-neutral-800 group-hover:border-neutral-500 transition-colors duration-500 bg-neutral-900">
-                        <img src={track.art} alt={track.title} className="w-full h-full object-cover opacity-50 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-500 group-hover:scale-110" />
+                        <Image src={track.art} alt={track.title} fill sizes="64px" className="object-cover opacity-50 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-500 group-hover:scale-110" />
                       </div>
                       
                       <div className="flex flex-col justify-center">
@@ -413,7 +414,7 @@ export default function AboutContent() {
                     
                     <div className="flex items-center gap-6 md:gap-8 w-full">
                       <div className="relative w-12 h-12 md:w-16 md:h-16 rounded-full overflow-hidden shrink-0 border border-neutral-800 group-hover:border-neutral-500 transition-colors duration-500 bg-neutral-900 shadow-[0_0_0_rgba(255,255,255,0)] group-hover:shadow-[0_0_20px_rgba(255,255,255,0.05)]">
-                        <img src={artist.art} alt={artist.name} className="w-full h-full object-cover opacity-50 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-500 group-hover:scale-110" />
+                        <Image src={artist.art} alt={artist.name} fill sizes="64px" className="object-cover opacity-50 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-500 group-hover:scale-110" />
                       </div>
                       
                       <div className="flex flex-col justify-center">

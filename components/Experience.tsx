@@ -2,7 +2,7 @@
 
 import React from "react"
 import Image from "next/image"
-import { motion } from "framer-motion"
+import { motion } from "motion/react"
 import { expCards } from "@/data"
 import SectionHeader from "./ui/SectionHeader"
 import AmbientLighting from "./ui/AmbientLighting"
@@ -32,7 +32,7 @@ const Experience = () => {
   return (
     <section 
       id="experience" 
-      className="relative z-20 bg-[#050505] text-neutral-300 py-32 overflow-hidden selection:bg-white selection:text-black"
+      className="relative z-20 bg-[#050505] text-neutral-300 py-32 overflow-clip selection:bg-white selection:text-black"
     >
       <AmbientLighting />
 
@@ -81,7 +81,7 @@ const Experience = () => {
 
               {/* Right Column: Role & Polished Logo */}
               <div className="w-full md:w-1/4 flex items-center justify-start md:justify-end gap-6 mt-6 md:mt-0 opacity-80 group-hover:opacity-100 transition-opacity duration-300">
-                <span className="text-sm md:text-base md:text-right text-neutral-400 group-hover:text-neutral-200 transition-colors duration-300 font-light leading-snug max-w-[200px]">
+                <span className="text-sm md:text-base/6 md:text-right text-neutral-400 group-hover:text-neutral-200 transition-colors duration-300 font-light leading-snug max-w-[200px]">
                   {card.title}
                 </span>
                 

@@ -8,8 +8,10 @@ const CodingHours = () => {
     const fetchCodingHours = async () => {
       try {
         const response = await fetch('/api/wakatime')
+        if (!response.ok) throw new Error(`WakaTime route returned ${response.status}`)
         const data = await response.json()
-        setHours(Math.round(data.total_seconds / 60 / 60))
+        const totalSeconds = Number(data.total_seconds)
+        if (Number.isFinite(totalSeconds)) setHours(Math.round(totalSeconds / 60 / 60))
       } catch (error) {
         console.error('Error fetching coding hours:', error)
       }
@@ -22,7 +24,7 @@ const CodingHours = () => {
       href='https://wakatime.com/@jere67' 
       target='_blank' 
       rel="noreferrer"
-      className='w-full h-full flex flex-col justify-between p-8 hover:bg-white/[0.02] transition-colors cursor-pointer group'
+      className='w-full h-full flex flex-col justify-between p-8 hover:bg-white/2 transition-colors cursor-pointer group'
     >
       <div className='flex items-center justify-between w-full'>
         <div className='flex flex-col'>

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react"
 import Image from "next/image"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, AnimatePresence } from "motion/react"
 import { languages, frontend, backend, dataScience, machineLearning, devTools, cloud } from "@/data"
 import SectionHeader from "./ui/SectionHeader"
 import AmbientLighting from "./ui/AmbientLighting"
@@ -46,7 +46,7 @@ const Skills = () => {
   return (
     <section
       id="skills"
-      className="relative z-20 bg-[#050505] text-neutral-300 pt-32 pb-14 overflow-hidden selection:bg-white selection:text-black"
+      className="relative z-20 bg-[#050505] text-neutral-300 pt-32 pb-14 overflow-clip selection:bg-white selection:text-black"
       data-aos="fade-up"
       data-aos-duration="700"
     >
@@ -92,7 +92,7 @@ const SkillCategoryRow: React.FC<SkillCategoryRowProps> = ({
       <button
         onClick={onToggle}
         aria-expanded={isExpanded}
-        className="w-full flex items-center justify-between py-8 md:py-10 focus:outline-none transition-colors"
+        className="w-full flex items-center justify-between py-8 md:py-10 focus:outline-hidden transition-colors"
       >
         <div className="flex items-center gap-6 md:gap-12">
           <span className="text-xs font-mono text-neutral-700 group-hover:text-neutral-400 transition-colors duration-300">
@@ -131,7 +131,7 @@ const SkillCategoryRow: React.FC<SkillCategoryRowProps> = ({
                   href={skill.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group/skill flex flex-col items-center gap-4 focus:outline-none"
+                  className="group/skill flex flex-col items-center gap-4 focus:outline-hidden"
                   title={`Visit ${skill.skillName} website`}
                 >
                   {/* High-end Logo Container: small opaque default, full color + jump on hover */}

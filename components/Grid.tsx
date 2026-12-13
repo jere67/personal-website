@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useEffect } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, AnimatePresence } from "motion/react"
 import { GlobeDemo } from "./ui/GridGlobe"
 import StacksCard from "./ui/StacksCard"
 import CodingHours from "./ui/CodingHours"
@@ -11,7 +11,7 @@ import { useDetroitTime } from "@/hooks/useDetroitTime"
 
 export const WidgetCard = ({ children, className = "" }: { children: React.ReactNode, className?: string }) => (
   <div className={`relative overflow-hidden rounded-3xl bg-[#0a0a0a] border border-white/5 shadow-[0_0_40px_rgba(0,0,0,0.5)] group ${className}`}>
-    <div className="absolute inset-0 bg-gradient-to-br from-white/[0.03] to-transparent pointer-events-none transition-opacity duration-500 group-hover:opacity-50" />
+    <div className="absolute inset-0 bg-linear-to-br from-white/3 to-transparent pointer-events-none transition-opacity duration-500 group-hover:opacity-50" />
     {children}
   </div>
 )
@@ -64,7 +64,7 @@ const PhotoCarousel = () => {
         />
       </AnimatePresence>
       
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-linear-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
       
       {/* Hover Controls (Left/Right Arrows) */}
       <div className="absolute inset-0 flex items-center justify-between p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -120,7 +120,7 @@ const CurrentlyBuilding = () => {
 
       <div className="mt-8">
         <p className="text-sm text-neutral-400 font-light mb-2">Currently working on</p>
-        <h3 className="text-2xl lg:text-3xl font-normal text-white leading-tight tracking-tight">
+        <h3 className="text-2xl lg:text-3xl/9 font-normal text-white leading-tight tracking-tight">
           Aviation <br/>
           <span className="italic text-neutral-500">Safety.</span>
         </h3>
@@ -142,7 +142,7 @@ const About = () => {
   const time = useDetroitTime()
 
   return (
-    <section id="about" className="relative z-20 bg-[#050505] text-neutral-300 py-32 overflow-hidden">
+    <section id="about" className="relative z-20 bg-[#050505] text-neutral-300 py-32 overflow-clip">
       <AmbientLighting />
 
       <div className="relative z-10 w-full max-w-7xl mx-auto px-6 lg:px-12">

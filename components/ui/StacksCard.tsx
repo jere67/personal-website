@@ -1,15 +1,16 @@
 'use client'
 
 import {
-  SiCss3, SiExpress, SiFigma, SiFlask, SiGit, SiHtml5,
+  SiCss, SiExpress, SiFigma, SiFlask, SiGit, SiHtml5,
   SiJavascript, SiMarkdown, SiMui, SiNextdotjs, SiNodedotjs,
   SiPostgresql, SiPython, SiPytorch, SiReact, SiTailwindcss,
   SiTensorflow, SiTypescript, SiVite
 } from '@icons-pack/react-simple-icons'
-import { SiVisualstudiocode } from 'react-icons/si'
+// Simple Icons dropped the VS Code mark; use Microsoft's own codicon instead.
+import { VscVscode } from 'react-icons/vsc'
 
-const row1 =[SiHtml5, SiCss3, SiJavascript, SiTypescript, SiFigma, SiTailwindcss, SiNextdotjs, SiReact, SiPython, SiPostgresql]
-const row2 =[SiExpress, SiNodedotjs, SiFlask, SiGit, SiVite, SiVisualstudiocode, SiMui, SiMarkdown, SiTensorflow, SiPytorch]
+const row1 =[SiHtml5, SiCss, SiJavascript, SiTypescript, SiFigma, SiTailwindcss, SiNextdotjs, SiReact, SiPython, SiPostgresql]
+const row2 =[SiExpress, SiNodedotjs, SiFlask, SiGit, SiVite, VscVscode, SiMui, SiMarkdown, SiTensorflow, SiPytorch]
 
 const StacksCard = () => {
   return (

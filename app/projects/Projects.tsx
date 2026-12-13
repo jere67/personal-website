@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import React, { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { useOutsideClick } from "@/hooks/useOutsideClick";
 import { webApplications, machineLearning, dataScience, computerScience } from "./data";
 import { SiGithub } from "@icons-pack/react-simple-icons";
@@ -20,6 +20,53 @@ type Project = {
   demoLink: string;
   content: string;
 };
+
+// Module-level so React keeps the cards mounted when the modal opens or closes.
+function ProjectGrid({ data, onSelect }: { data: Project[]; onSelect: (project: Project) => void }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12 z-20 relative">
+      {data.map((card) => (
+        <motion.div
+          key={card.title}
+          onClick={() => onSelect(card)}
+          className="group flex flex-col cursor-pointer"
+        >
+          {/* Cinematic Image Frame */}
+          <div className="relative aspect-16/10 w-full overflow-hidden border border-neutral-800/60 group-hover:border-neutral-400 transition-colors duration-500 mb-6 bg-neutral-950">
+            <div className="w-full h-full relative">
+              <Image
+                fill
+                src={card.src}
+                alt={card.title}
+                className="object-cover opacity-60 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-700 group-hover:scale-105"
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              />
+            </div>
+            
+            <div className="absolute inset-0 bg-linear-to-t from-[#050505]/90 via-transparent to-transparent opacity-80" />
+            
+          </div>
+
+          {/* Typography & Details */}
+          <div className="flex flex-col">
+            <h3 className="text-2xl font-normal tracking-tighter text-neutral-200 group-hover:text-white transition-colors duration-300 mb-3">
+              {card.title}
+            </h3>
+            
+            <p className="text-sm font-light text-neutral-500 line-clamp-2 leading-relaxed mb-4">
+              {card.content}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono tracking-widest uppercase text-neutral-600 group-hover:text-cyan-500/80 transition-colors duration-500">
+              {card.technologies.slice(0, 3).join(" • ")}
+              {card.technologies.length > 3 && " ..."}
+            </div>
+          </div>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
 
 export function Projects() {
   const [active, setActive] = useState<Project | null>(null);
@@ -44,50 +91,6 @@ export function Projects() {
 
   useOutsideClick(ref, () => setActive(null));
 
-  const ProjectGrid = ({ data }: { data: Project[] }) => (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12 z-20 relative">
-      {data.map((card) => (
-        <motion.div
-          key={card.title}
-          onClick={() => setActive(card)}
-          className="group flex flex-col cursor-pointer"
-        >
-          {/* Cinematic Image Frame */}
-          <div className="relative aspect-[16/10] w-full overflow-hidden border border-neutral-800/60 group-hover:border-neutral-400 transition-colors duration-500 mb-6 bg-neutral-950">
-            <div className="w-full h-full relative">
-              <Image
-                fill
-                src={card.src}
-                alt={card.title}
-                className="object-cover opacity-60 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-700 group-hover:scale-105"
-                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              />
-            </div>
-            
-            <div className="absolute inset-0 bg-gradient-to-t from-[#050505]/90 via-transparent to-transparent opacity-80" />
-            
-          </div>
-
-          {/* Typography & Details */}
-          <div className="flex flex-col">
-            <h3 className="text-2xl font-normal tracking-tighter text-neutral-200 group-hover:text-white transition-colors duration-300 mb-3">
-              {card.title}
-            </h3>
-            
-            <p className="text-sm font-light text-neutral-500 line-clamp-2 leading-relaxed mb-4">
-              {card.content}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono tracking-widest uppercase text-neutral-600 group-hover:text-cyan-500/80 transition-colors duration-500">
-              {card.technologies.slice(0, 3).join(" • ")}
-              {card.technologies.length > 3 && " ..."}
-            </div>
-          </div>
-        </motion.div>
-      ))}
-    </div>
-  );
-
   return (
     <div className="w-full max-w-7xl mx-auto px-6 lg:px-12 pb-32">
       
@@ -102,7 +105,7 @@ export function Projects() {
       <AnimatePresence>
         {active && (
           // Extremely high z-index to guarantee we cover navbars
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 md:p-8 lg:p-12">
+          <div className="fixed inset-0 z-9999 flex items-center justify-center p-4 md:p-8 lg:p-12">
             
             <motion.div
               initial={{ opacity: 0 }}
@@ -119,7 +122,7 @@ export function Projects() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ duration: 0.4, ease:[0.16, 1, 0.3, 1] }}
-              className="w-full max-w-6xl max-h-[90vh] md:h-[80vh] bg-[#0a0a0a] border border-neutral-800 rounded-none md:rounded-2xl overflow-hidden flex flex-col md:flex-row shadow-[0_0_100px_rgba(0,0,0,0.8)] relative z-[10000]"
+              className="w-full max-w-6xl max-h-[90vh] md:h-[80vh] bg-[#0a0a0a] border border-neutral-800 rounded-none md:rounded-2xl overflow-hidden flex flex-col md:flex-row shadow-[0_0_100px_rgba(0,0,0,0.8)] relative z-10000"
             >
               
               {/* Absolute close button MOVED INSIDE the modal card */}
@@ -128,7 +131,7 @@ export function Projects() {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.8 }}
                 transition={{ delay: 0.1 }}
-                className="absolute top-4 right-4 md:top-6 md:right-6 p-3 bg-black/60 hover:bg-black/80 backdrop-blur-xl border border-white/20 rounded-full text-white transition-all z-[105]"
+                className="absolute top-4 right-4 md:top-6 md:right-6 p-3 bg-black/60 hover:bg-black/80 backdrop-blur-xl border border-white/20 rounded-full text-white transition-all z-105"
                 onClick={() => setActive(null)}
               >
                 <CloseIcon />
@@ -145,8 +148,8 @@ export function Projects() {
                     className="object-cover object-top opacity-90"
                     sizes="(max-width: 768px) 100vw, 50vw"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-[#0a0a0a]/80 hidden md:block" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-transparent to-transparent md:hidden block" />
+                  <div className="absolute inset-0 bg-linear-to-r from-transparent via-transparent to-[#0a0a0a]/80 hidden md:block" />
+                  <div className="absolute inset-0 bg-linear-to-t from-[#0a0a0a] via-transparent to-transparent md:hidden block" />
                 </div>
                 
                 <div className="absolute bottom-6 left-6 right-6 hidden md:flex flex-wrap gap-2 z-10">
@@ -159,7 +162,7 @@ export function Projects() {
               </div>
 
               {/* Right Side: Data & Intel. Added 'flex-1 min-h-0' to fix mobile scrolling */}
-              <div className="w-full md:w-1/2 flex flex-col flex-1 min-h-0 bg-gradient-to-b from-[#0a0a0a] to-[#050505]">
+              <div className="w-full md:w-1/2 flex flex-col flex-1 min-h-0 bg-linear-to-b from-[#0a0a0a] to-[#050505]">
                 
                 {/* Scrollable Content Area */}
                 <div className="flex-1 overflow-y-auto p-6 md:p-10 lg:p-12 custom-scrollbar">
@@ -170,7 +173,7 @@ export function Projects() {
                     </span>
                   </div>
 
-                  <h3 className="text-4xl md:text-5xl lg:text-6xl font-normal tracking-tighter text-white mb-8 leading-[1.05] pr-12 md:pr-0">
+                  <h3 className="text-4xl md:text-5xl/none lg:text-6xl/none font-normal tracking-tighter text-white mb-8 leading-[1.05] pr-12 md:pr-0">
                     {active.title}
                   </h3>
 
@@ -183,7 +186,7 @@ export function Projects() {
                     ))}
                   </div>
 
-                  <p className="text-sm md:text-base font-light text-neutral-400 leading-relaxed">
+                  <p className="text-sm md:text-base/6 font-light text-neutral-400 leading-relaxed">
                     {active.content}
                   </p>
                 </div>
@@ -221,22 +224,22 @@ export function Projects() {
       <div className="flex flex-col gap-10">
         <div>
           <SectionHeader label="Web Applications" className="mb-12 mt-20" />
-          <ProjectGrid data={webApplications} />
+          <ProjectGrid data={webApplications} onSelect={setActive} />
         </div>
 
         <div>
           <SectionHeader label="Data Science" className="mb-12 mt-20" />
-          <ProjectGrid data={dataScience} />
+          <ProjectGrid data={dataScience} onSelect={setActive} />
         </div>
 
         <div>
           <SectionHeader label="AI / Machine Learning" className="mb-12 mt-20" />
-          <ProjectGrid data={machineLearning} />
+          <ProjectGrid data={machineLearning} onSelect={setActive} />
         </div>
 
         <div>
           <SectionHeader label="Computer Science" className="mb-12 mt-20" />
-          <ProjectGrid data={computerScience} />
+          <ProjectGrid data={computerScience} onSelect={setActive} />
         </div>
       </div>
 

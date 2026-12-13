@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'motion/react'
 import AnimatedSignature from './ui/AnimatedSignature'
 import { heroRoles } from '@/data'
 
@@ -17,11 +17,12 @@ const HyperdriveCanvas = () => {
     if (!ctx) return
 
     let animationFrameId: number
-    let stars: { x: number; y: number; z: number; oZ: number }[] =[]
+    type WarpStar = { x: number; y: number; z: number; oZ: number }
+    let stars: WarpStar[] =[]
     const numStars = 240
     const warpSpeed = 15 // Velocity of passing stars
 
-    const resetStar = (star: any) => {
+    const resetStar = (star: WarpStar) => {
       star.x = (Math.random() - 0.5) * canvas.width * 2
       star.y = (Math.random() - 0.5) * canvas.height * 2
       star.z = canvas.width
@@ -112,15 +113,15 @@ const Hero = () => {
 
   return (
     // Reduced mobile padding (pt-24 instead of pt-32) to bring content up
-    <section className="relative w-full min-h-screen bg-[#050505] flex items-center justify-center overflow-hidden pt-24 lg:pt-20 pb-12 lg:pb-16">
+    <section className="relative w-full min-h-screen bg-[#050505] flex items-center justify-center overflow-clip pt-24 lg:pt-20 pb-12 lg:pb-16">
       
       {/* 1. EMBEDDED STAR TREK WARP SPEED ENGINE */}
       <HyperdriveCanvas />
 
       {/* Background Lighting & Void Masks */}
       <div className="absolute inset-0 z-0 pointer-events-none select-none">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff01_1px,transparent_1px),linear-gradient(to_bottom,#ffffff01_1px,transparent_1px)] bg-[size:4rem_4rem]" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90vw] h-[90vw] md:w-[45vw] md:h-[45vw] bg-white/[0.02] rounded-full blur-[120px]" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff01_1px,transparent_1px),linear-gradient(to_bottom,#ffffff01_1px,transparent_1px)] bg-size-[4rem_4rem]" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90vw] h-[90vw] md:w-[45vw] md:h-[45vw] bg-white/2 rounded-full blur-[120px]" />
       </div>
 
       {/* Tighter flex gap on mobile (gap-4) to remove the massive whitespace */}
@@ -136,7 +137,7 @@ const Hero = () => {
         >
           {/* Cosmic Eclipse Orbital Rings - Scaled down for mobile */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[250px] h-[250px] lg:w-[380px] lg:h-[380px] border border-white/5 rounded-full" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[290px] h-[290px] lg:w-[460px] lg:h-[460px] border border-white/[0.03] rounded-full border-dashed animate-[spin_80s_linear_infinite]" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[290px] h-[290px] lg:w-[460px] lg:h-[460px] border border-white/3 rounded-full border-dashed animate-[spin_80s_linear_infinite]" />
 
           {/* Portrait Mask Frame - Slightly larger on mobile (w-52) for presence */}
           <div className="relative w-52 h-52 lg:w-72 lg:h-72 rounded-full z-20 group">
@@ -167,7 +168,7 @@ const Hero = () => {
             className="absolute -bottom-4 lg:-bottom-16 z-30 pointer-events-none scale-75 lg:scale-100"
           >
             <div className="relative flex flex-col items-center">
-              <div className="w-[1px] h-6 bg-gradient-to-b from-neutral-800 to-transparent mb-2" />
+              <div className="w-px h-6 bg-linear-to-b from-neutral-800 to-transparent mb-2" />
               <div className="drop-shadow-[0_0_12px_rgba(255,255,255,0.08)]">
                 <AnimatedSignature />
               </div>
@@ -188,16 +189,16 @@ const Hero = () => {
             Hi, my name is
           </span>
           
-          <h1 className="text-[3.5rem] leading-[1] sm:text-7xl md:text-8xl lg:text-[7.2rem] font-normal tracking-tighter text-white lg:leading-[0.9] mb-3 lg:mb-8">
+          <h1 className="text-[3.5rem] leading-none sm:text-7xl md:text-8xl lg:text-[7.2rem] font-normal tracking-tighter text-white lg:leading-[0.9] mb-3 lg:mb-8">
             Jeremy <br className="hidden lg:block" />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-neutral-400 to-neutral-600 italic pr-2 lg:pr-3">
+            <span className="text-transparent bg-clip-text bg-linear-to-r from-white via-neutral-400 to-neutral-600 italic pr-2 lg:pr-3">
               Moon.
             </span>
           </h1>
 
           {/* Flexible Mobile-Safe Word Flipper */}
           <div className="flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 text-lg sm:text-2xl md:text-3xl font-light text-neutral-400 w-full">
-            <span className="flex-shrink-0">I am a</span>
+            <span className="shrink-0">I am a</span>
             
             {/* Increased container height (h-16 on mobile) and allowed text wrapping */}
             <div className="relative h-16 lg:h-12 flex items-start lg:items-center justify-center lg:justify-start w-full sm:w-[320px] md:w-[420px] overflow-hidden">
@@ -231,7 +232,7 @@ const Hero = () => {
         <motion.div
           animate={{ y: [0, 6, 0] }}
           transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-          className="w-[1px] h-6 bg-gradient-to-b from-neutral-600 to-transparent"
+          className="w-px h-6 bg-linear-to-b from-neutral-600 to-transparent"
         />
       </motion.div>
     </section>

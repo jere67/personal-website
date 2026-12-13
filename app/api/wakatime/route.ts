@@ -1,22 +1,30 @@
 import { NextResponse } from 'next/server'
-export const fetchCache = 'force-no-store'
+
+// WakaTime stopped accepting API keys outside editor plugins, so this reads the
+// public all-time stats instead. They need no credentials, as long as the profile
+// keeps its coding activity public (wakatime.com/settings/profile).
+const WAKATIME_USER = 'jere67'
+const STATS_URL = `https://wakatime.com/api/v1/users/@${WAKATIME_USER}/stats/all_time`
+
+// WakaTime recalculates all-time stats at most a few times a day.
+export const revalidate = 3600
 
 export async function GET() {
-  const API_KEY = process.env.WAKATIME_API_KEY
-
-  if (!API_KEY) {
-    return NextResponse.json({ error: 'WakaTime API key is not set.' }, { status: 500 })
-  }
-
   try {
-    const response = await fetch(`https://wakatime.com/api/v1/users/current/all_time_since_today?api_key=${API_KEY}`)
+    const response = await fetch(STATS_URL, { next: { revalidate } })
 
     if (!response.ok) {
-      throw new Error('Failed to fetch data from WakaTime API.')
+      throw new Error(`WakaTime API responded with ${response.status} ${response.statusText}`)
     }
 
-    const data = await response.json()
-    return NextResponse.json(data.data)
+    const { data } = await response.json()
+    // Matches the lifetime total on the WakaTime dashboard, which counts "Other" too.
+    const totalSeconds = Number(data?.total_seconds_including_other_language ?? data?.total_seconds)
+    if (!Number.isFinite(totalSeconds)) {
+      throw new Error('WakaTime stats response had no total')
+    }
+
+    return NextResponse.json({ total_seconds: totalSeconds })
   } catch (error) {
     console.error('Error fetching WakaTime data:', error)
     return NextResponse.json({ error: 'Failed to fetch coding hours.' }, { status: 500 })

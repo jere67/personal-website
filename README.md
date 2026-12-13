@@ -19,20 +19,20 @@
 Hello and welcome to my portfolio website! My name is Jeremy Moon, and I am a student at the University of Michigan studying Data Science. Thank you for taking the time to visit my website and learn more about my education, projects, and skills!
 
 ## ⭐ Features
-- ⚡️ Next.js 14 with App Router
+- ⚡️ Next.js 16 with App Router and Turbopack
 - 🛜 Server and Client Side Rendering
-- 🎨 Tailwind CSS - for modern styling
+- 🎨 Tailwind CSS v4 - for modern styling
 - 🃏 Aceternity UI - accessible UI components
 - 🛡 Strict TypeScript and ESLint configuration
 - 📱 Fully Responsive
 - 💠 Three.js for rendering 3D elements
 - 🌎 3D Globe
-- 🎨 Animation - using Framer Motion
+- 🎨 Animation - using Motion
 - 🖼️ Autoplay Image Carousel
 - 📇 Interactive Project Cards
 - ☄️ Automatic Scroll Tracking with Tracing Beam 
 - ⏱️ REST API routing with Wakatime API
-- 🎵 Real Time Song Data with Spotify API
+- 🎵 Real Time Song Data from Spotify, read through the Last.fm API
 - 🖇️ Deployed with Vercel
 
 ## ✍🏻 Author

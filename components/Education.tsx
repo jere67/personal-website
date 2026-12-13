@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, AnimatePresence } from "motion/react"
 import { courses, awards, activities } from "@/data"
 import Star from "./ui/Star"
 import SectionHeader from "./ui/SectionHeader"
@@ -14,7 +14,7 @@ const Education = () => {
   return (
     <section 
       id="education" 
-      className="relative z-20 bg-[#050505] text-neutral-300 py-32 overflow-hidden selection:bg-white selection:text-black"
+      className="relative z-20 bg-[#050505] text-neutral-300 py-32 overflow-clip selection:bg-white selection:text-black"
       data-aos="fade-up" 
       data-aos-duration="700"
     >
@@ -36,7 +36,7 @@ const Education = () => {
               <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-neutral-400">Aug 2023 — May 2027</span>
             </div>
 
-            <h3 className="text-5xl md:text-7xl font-normal tracking-tighter leading-[1.05] text-white mb-8">
+            <h3 className="text-5xl md:text-7xl/none font-normal tracking-tighter leading-[1.05] text-white mb-8">
               University of <br />
               <span className="text-neutral-500 italic font-light tracking-tight">Michigan</span>
             </h3>
@@ -62,14 +62,14 @@ const Education = () => {
             
             {/* Coursework Block with Smooth Expand/Collapse */}
             <div className="space-y-6">
-              <h4 className="flex items-center gap-3 text-xs font-mono uppercase tracking-[0.2em] text-neutral-500 mb-2">
+              <h4 className="flex items-center gap-3 text-xs font-mono uppercase tracking-[0.2em] text-neutral-500">
                 <span className="w-1.5 h-1.5 bg-white rounded-full"></span>
                 Relevant Coursework
               </h4>
               
               <div className="border-t border-neutral-800/60">
                 <AnimatePresence initial={false}>
-                  {(isCoursesExpanded ? courses : courses.slice(0, INITIAL_VISIBLE_COURSES)).map((course, idx) => (
+                  {(isCoursesExpanded ? courses : courses.slice(0, INITIAL_VISIBLE_COURSES)).map((course) => (
                     <motion.div 
                       key={course.code}
                       initial={{ height: 0, opacity: 0 }}
@@ -123,7 +123,7 @@ const Education = () => {
                 <span className="w-1.5 h-1.5 bg-white rounded-full"></span>
                 Organizations
               </h4>
-              <p className="text-xl md:text-2xl leading-relaxed text-neutral-500 font-light">
+              <p className="text-xl md:text-2xl/8 leading-relaxed text-neutral-500 font-light">
                 {activities.map((activity, idx) => (
                   <React.Fragment key={idx}>
                     <span className="hover:text-white transition-colors duration-300 cursor-default inline-block">
@@ -155,7 +155,7 @@ const Education = () => {
                         {award.title}
                       </span>
                     </div>
-                    <span className="mt-3 md:mt-0 text-xs font-mono tracking-[0.1em] text-neutral-500 uppercase">
+                    <span className="mt-3 md:mt-0 text-xs font-mono tracking-widest text-neutral-500 uppercase">
                       {award.desc}
                     </span>
                   </div>
