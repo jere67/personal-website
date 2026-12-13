@@ -43,7 +43,8 @@ Routes:
 - `/about` (`app/about/`): long-form about page with a 3D "interests" orbit scene and music section.
 - `/projects` (`app/projects/`): full project archive by category with a modal detail view.
 - `/api/now-playing`: server route behind the footer's "Currently Playing" widget, cached for 30 seconds.
-  Spotify blocks its Web API for accounts without Premium, so it reads the Last.fm recent-tracks feed, which Last.fm fills from the connected Spotify account.
+  Spotify blocks its Web API for accounts without Premium, so it reads the public ListenBrainz playing-now feed for `jere67`, which ListenBrainz fills from the connected Spotify account.
+  It needs no credentials; the Spotify connection is managed at listenbrainz.org/settings/music-services/details/ and must keep "Record listening history" on.
 - `/api/wakatime`: server route that reads the public WakaTime all-time stats for `@jere67`, cached for an hour.
   WakaTime rejects API keys outside editor plugins, so the route uses no credentials and relies on the profile's coding activity staying public.
 
@@ -84,11 +85,8 @@ Code layout:
 
 ## Environment
 
-`.env.local` (not committed) needs:
+No environment variables are needed: both widgets read public endpoints.
 
-- `LASTFM_USERNAME`, `LASTFM_API_KEY` (from last.fm/api/account/create)
-
-The same variables are set in the Vercel project for Production and Preview.
 When an upstream call fails, the API routes return 500 and log the upstream status and error.
 The widgets then fall back to `--` hours and "System Idle".
 
