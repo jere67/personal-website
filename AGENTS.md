@@ -18,7 +18,7 @@ Lint is expected to stay at zero findings.
 
 ## Stack
 
-- Next.js 16 (App Router, Turbopack), React 19, TypeScript 6.0.
+- Next.js 16 (App Router, Turbopack), React 19.2, TypeScript 6.0.
 - Tailwind CSS v4, configured CSS-first in `app/globals.css` (there is no `tailwind.config.*`).
 - `motion` for animation; import from `motion/react`, not `framer-motion`.
 - `three`, `@react-three/fiber`, `@react-three/drei` and `three-globe` for the 3D star field, globe and About page planets.
@@ -28,7 +28,10 @@ Lint is expected to stay at zero findings.
 
 - TypeScript stays on 6.0: `eslint-config-next` and `typescript-eslint` require `<6.1`.
 - ESLint stays on 9: `eslint-plugin-react`, `eslint-plugin-import` and `eslint-plugin-jsx-a11y` (bundled by `eslint-config-next`) do not support ESLint 10 yet.
-- `@react-three/fiber` 9 requires React `<19.4`.
+- `@react-three/fiber` stays on 9.6 and React on 19.2.
+  Fiber 9.7+ tears the `Canvas` down inside the parent commit, and drei's `<Html>` (the About page planet labels) then unmounts its own React root synchronously, which throws `removeChild ... not a child of this node` when navigating away from `/about`.
+  Fiber 9.8 is the only line that supports React 19.3, so lift both holds together once drei ships a fix, then re-test leaving `/about` via client navigation.
+- `@types/node` is on 24; match it to the Node.js major configured for the Vercel project.
 - The `THREE.Clock ... deprecated` console warning comes from inside `@react-three/fiber`; it goes away with a future fiber release, not with a change here.
 
 ## Architecture
