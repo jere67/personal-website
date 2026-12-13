@@ -32,7 +32,7 @@ Hello and welcome to my portfolio website! My name is Jeremy Moon, and I am a st
 - 📇 Interactive Project Cards
 - ☄️ Automatic Scroll Tracking with Tracing Beam 
 - ⏱️ REST API routing with Wakatime API
-- 🎵 Real Time Song Data with Spotify API
+- 🎵 Real Time Song Data from Spotify, read through the Last.fm API
 - 🖇️ Deployed with Vercel
 
 ## ✍🏻 Author

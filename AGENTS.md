@@ -42,7 +42,8 @@ Routes:
 - `/` (`app/page.tsx`): single-page portfolio composed of `Hero`, `Grid`, `Experience`, `Projects`, `Education`, `Skills` and `Footer`, wrapped in `TracingBeam`.
 - `/about` (`app/about/`): long-form about page with a 3D "interests" orbit scene and music section.
 - `/projects` (`app/projects/`): full project archive by category with a modal detail view.
-- `/api/spotify`: server route that proxies Spotify "now playing" with a long-lived refresh token.
+- `/api/now-playing`: server route behind the footer's "Currently Playing" widget, cached for 30 seconds.
+  Spotify blocks its Web API for accounts without Premium, so it reads the Last.fm recent-tracks feed, which Last.fm fills from the connected Spotify account.
 - `/api/wakatime`: server route that reads the public WakaTime all-time stats for `@jere67`, cached for an hour.
   WakaTime rejects API keys outside editor plugins, so the route uses no credentials and relies on the profile's coding activity staying public.
 
@@ -57,7 +58,7 @@ Code layout:
 - `app/projects/data/index.ts`: the extended project archive used by `/projects`.
 - `data/globe.json`: country polygons for the globe.
 - `components/`: page sections.
-- `components/ui/`: building blocks, several originally derived from Aceternity UI and since customized (`Globe`/`GridGlobe`, `TracingBeam`, `StacksCard`, `Navbar`, `CodingHours`, `Spotify`, `AnimatedSignature`, `AmbientLighting`, `SectionHeader`, `Star`).
+- `components/ui/`: building blocks, several originally derived from Aceternity UI and since customized (`Globe`/`GridGlobe`, `TracingBeam`, `StacksCard`, `Navbar`, `CodingHours`, `NowPlaying`, `AnimatedSignature`, `AmbientLighting`, `SectionHeader`, `Star`).
 - `hooks/`: `useDetroitTime`, `useOutsideClick`.
 - `utils/cn.ts`: `cn()` merges class names with `clsx` + `tailwind-merge`; use it for conditional classes.
 - `public/`: images (projects, logos, tech icons, music art, personal photos).
@@ -85,10 +86,9 @@ Code layout:
 
 `.env.local` (not committed) needs:
 
-- `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN`
+- `LASTFM_USERNAME`, `LASTFM_API_KEY` (from last.fm/api/account/create)
 
-The same three variables are set in the Vercel project for Production and Preview.
-When Spotify revokes the refresh token (`invalid_grant`), mint a new one with `npm run spotify:token`, then update `.env.local` and Vercel and redeploy.
+The same variables are set in the Vercel project for Production and Preview.
 When an upstream call fails, the API routes return 500 and log the upstream status and error.
 The widgets then fall back to `--` hours and "System Idle".
 

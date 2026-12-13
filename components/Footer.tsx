@@ -3,7 +3,7 @@
 import React from 'react'
 import Image from 'next/image'
 import { socialMedia } from '@/data'
-import Spotify from './ui/Spotify'
+import NowPlaying from './ui/NowPlaying'
 import { useDetroitTime } from '@/hooks/useDetroitTime'
 
 const Footer = ({ showContact }: { showContact: boolean }) => {
@@ -73,12 +73,12 @@ const Footer = ({ showContact }: { showContact: boolean }) => {
             </div>
           </div>
 
-          {/* Center Column: Integrated Spotify Widget */}
+          {/* Center Column: Now Playing (Spotify, read through Last.fm) */}
           <div className="w-full lg:w-auto flex justify-start lg:justify-center">
              <div className="flex flex-col gap-2">
                <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-neutral-500">Currently Playing</span>
                <div className="bg-neutral-900/30 border border-neutral-800/60 rounded-full pr-4 pl-1 py-1 hover:border-neutral-600 transition-colors">
-                 <Spotify />
+                 <NowPlaying />
                </div>
              </div>
           </div>
