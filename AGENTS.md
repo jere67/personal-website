@@ -42,10 +42,11 @@ Routes:
 - `/` (`app/page.tsx`): single-page portfolio composed of `Hero`, `Grid`, `Experience`, `Projects`, `Education`, `Skills` and `Footer`, wrapped in `TracingBeam`.
 - `/about` (`app/about/`): long-form about page with a 3D "interests" orbit scene and music section.
 - `/projects` (`app/projects/`): full project archive by category with a modal detail view.
-- `/api/now-playing`: server route behind the footer's "Currently Playing" widget, cached for 30 seconds.
-  It reads the public ListenBrainz playing-now feed for `jere67`, which needs no key, and reports which service the song came from (`soundcloud` or `spotify`).
-  SoundCloud has no public now-playing API, so the Web Scrobbler browser extension, connected to ListenBrainz, submits SoundCloud plays the moment they start.
-  ListenBrainz's own Spotify connection also feeds it, but its importer reaches each user only every hour or so, so live Spotify plays rarely show.
+- `/api/now-playing`: server route behind the footer music widget, cached for 30 seconds.
+  It reads the public ListenBrainz feeds for `jere67`, which need no key: the playing-now feed first, then the latest listen as "Last Played".
+  ListenBrainz imports Spotify plays from every device through its own Spotify connection, managed at listenbrainz.org/settings/music-services/details/ with "Record listening history" on.
+  The importer reaches each user only every so often, so live plays rarely show and "Last Played" can lag by an hour or more.
+  Spotify's own API needs Premium and SoundCloud's needs Artist Pro, which is why the site does not call them.
 - `/api/wakatime`: server route that reads the public WakaTime all-time stats for `@jere67`, cached for an hour.
   WakaTime rejects API keys outside editor plugins, so the route uses no credentials and relies on the profile's coding activity staying public.
 
