@@ -2,7 +2,7 @@
 
 import React from "react"
 import Image from "next/image"
-import { motion } from "framer-motion"
+import { motion } from "motion/react"
 import { expCards } from "@/data"
 import SectionHeader from "./ui/SectionHeader"
 import AmbientLighting from "./ui/AmbientLighting"

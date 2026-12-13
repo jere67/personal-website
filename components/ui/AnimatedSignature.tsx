@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import { motion, useInView } from 'framer-motion';
+import { motion, useInView } from 'motion/react';
 
 const AnimatedSignature = () => {
   const ref = useRef(null);
@@ -9,10 +9,13 @@ const AnimatedSignature = () => {
     hidden: {
       opacity: 0,
       pathLength: 0,
+      // motion 15 defaults pathSpacing to 1 - pathLength; keep the classic stroke.
+      pathSpacing: 1,
     },
     visible: {
       opacity: 1,
       pathLength: 1,
+      pathSpacing: 1,
       transition: {
         pathLength: {
           delay: 2,
@@ -29,10 +32,13 @@ const AnimatedSignature = () => {
     hidden: {
       opacity: 0,
       pathLength: 0,
+      // motion 15 defaults pathSpacing to 1 - pathLength; keep the classic stroke.
+      pathSpacing: 1,
     },
     visible: {
       opacity: 1,
       pathLength: 1,
+      pathSpacing: 1,
       transition: {
         pathLength: {
           delay: 2.3,

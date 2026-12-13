@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, AnimatePresence } from "motion/react"
 import { courses, awards, activities } from "@/data"
 import Star from "./ui/Star"
 import SectionHeader from "./ui/SectionHeader"

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import React, { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { useOutsideClick } from "@/hooks/useOutsideClick";
 import { webApplications, machineLearning, dataScience, computerScience } from "./data";
 import { SiGithub } from "@icons-pack/react-simple-icons";

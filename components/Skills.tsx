@@ -2,7 +2,7 @@
 
 import React, { useState } from "react"
 import Image from "next/image"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, AnimatePresence } from "motion/react"
 import { languages, frontend, backend, dataScience, machineLearning, devTools, cloud } from "@/data"
 import SectionHeader from "./ui/SectionHeader"
 import AmbientLighting from "./ui/AmbientLighting"

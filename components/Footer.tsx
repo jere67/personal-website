@@ -2,7 +2,7 @@
 
 import React from 'react'
 import Image from 'next/image'
-import { motion } from 'framer-motion'
+import { motion } from 'motion/react'
 import { socialMedia } from '@/data'
 import Spotify from './ui/Spotify'
 import { useDetroitTime } from '@/hooks/useDetroitTime'

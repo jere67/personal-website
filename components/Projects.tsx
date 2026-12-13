@@ -2,7 +2,7 @@
 
 import React, { useRef } from 'react'
 import Image from 'next/image'
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
+import { motion, useMotionValue, useSpring, useTransform } from 'motion/react'
 import { projects } from '@/data'
 import SectionHeader from './ui/SectionHeader'
 import AmbientLighting from './ui/AmbientLighting'
