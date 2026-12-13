@@ -31,7 +31,8 @@ Lint is expected to stay at zero findings.
 - `@react-three/fiber` stays on 9.7 and React on 19.2.
   Fiber 9.8 tears the `Canvas` down in an insertion-effect cleanup inside the parent commit, and drei's `<Html>` (the About page planet labels) then unmounts its own React root synchronously, which throws `removeChild ... not a child of this node` when navigating away from `/about`.
   Fiber 9.8 is also the first line that supports React 19.3, so lift both holds together once drei ships a fix, then re-test leaving `/about` via client navigation.
-- `@types/node` is on 24; keep it on the Node.js major the Vercel project builds with.
+- Node.js is pinned to 26.x through `engines.node` in `package.json`, which Vercel uses ahead of the dashboard setting.
+  Keep `@types/node` on the same major, and move both together.
 - The `THREE.Clock ... deprecated` console warning comes from inside `@react-three/fiber`; it goes away with a future fiber release, not with a change here.
 
 ## Architecture
@@ -41,7 +42,9 @@ Routes:
 - `/` (`app/page.tsx`): single-page portfolio composed of `Hero`, `Grid`, `Experience`, `Projects`, `Education`, `Skills` and `Footer`, wrapped in `TracingBeam`.
 - `/about` (`app/about/`): long-form about page with a 3D "interests" orbit scene and music section.
 - `/projects` (`app/projects/`): full project archive by category with a modal detail view.
-- `/api/spotify` and `/api/wakatime`: server routes that proxy the Spotify "now playing" and WakaTime all-time hours APIs.
+- `/api/spotify`: server route that proxies Spotify "now playing" with a long-lived refresh token.
+- `/api/wakatime`: server route that reads the public WakaTime all-time stats for `@jere67`, cached for an hour.
+  WakaTime rejects API keys outside editor plugins, so the route uses no credentials and relies on the profile's coding activity staying public.
 
 Layout:
 
@@ -82,10 +85,11 @@ Code layout:
 
 `.env.local` (not committed) needs:
 
-- `WAKATIME_API_KEY`
 - `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN`
 
-When a key is missing or rejected, the API routes return 500 and log the upstream HTTP status.
+The same three variables are set in the Vercel project for Production and Preview.
+When Spotify revokes the refresh token (`invalid_grant`), mint a new one with `npm run spotify:token`, then update `.env.local` and Vercel and redeploy.
+When an upstream call fails, the API routes return 500 and log the upstream status and error.
 The widgets then fall back to `--` hours and "System Idle".
 
 ## Shared Memory Workspace
