@@ -12,6 +12,14 @@ const nextConfig = {
         source: '/space/v:version/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
+      {
+        // The editor is private: never cached, never indexed. (Its Route Handlers set the same on their responses.)
+        source: '/edit',
+        headers: [
+          { key: 'Cache-Control', value: 'no-store' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      },
     ];
   },
 };
