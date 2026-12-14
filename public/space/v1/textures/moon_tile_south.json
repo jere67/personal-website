@@ -1,0 +1,13 @@
+{
+  "name": "south",
+  "lon0": -55.0,
+  "lon1": 35.0,
+  "lat0": -78.0,
+  "lat1": -12.0,
+  "width": 4096,
+  "height": 3004,
+  "heightMinKm": -6.056,
+  "heightMaxKm": 6.037,
+  "normalGain": 4.0,
+  "source": "NASA SVS CGI Moon Kit (lroc_color_poles.tif, ldem_64_uint.tif), https://svs.gsfc.nasa.gov/4720"
+}
