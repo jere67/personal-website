@@ -31,14 +31,14 @@ export function ExperiencePage({ title, experience }: { title: string; experienc
           </div>
         </div>
         <ul className="awards">
-          {education.awards.map((award) => (
-            <li key={award.title}><span className="t">{award.title}</span><span className="d">{award.desc}</span></li>
+          {education.awards.map((award, i) => (
+            <li key={i}><span className="t">{award.title}</span><span className="d">{award.desc}</span></li>
           ))}
         </ul>
         <h3 className="lab">Coursework</h3>
         <ul className="courses">
-          {education.courses.map((course) => (
-            <li key={course.code + course.title}>
+          {education.courses.map((course, i) => (
+            <li key={i}>
               <span className="code">{course.code}</span>
               <span>{course.title}</span>
               {course.status && <span className="st">{course.status}</span>}
@@ -47,8 +47,8 @@ export function ExperiencePage({ title, experience }: { title: string; experienc
         </ul>
         <h3 className="lab">Activities</h3>
         <ul className="acts">
-          {education.activities.map((activity) => (
-            <li key={activity.name}>
+          {education.activities.map((activity, i) => (
+            <li key={i}>
               <Logo src={activity.logo} />
               <span className="t">{activity.short ? <abbr title={activity.name}>{activity.short}</abbr> : activity.name}</span>
               {activity.role && <span className="d">{activity.role}</span>}
@@ -60,12 +60,12 @@ export function ExperiencePage({ title, experience }: { title: string; experienc
       <Station id="experience-skills" label="Skills" side="left grid">
         <h2>Skills</h2>
         <div className="skills">
-          {skills.map((group) => (
-            <section key={group.group}>
+          {skills.map((group, g) => (
+            <section key={g}>
               <h3 className="lab">{group.group}</h3>
               <ul>
-                {group.items.map((skill) => (
-                  <li key={skill.name}>
+                {group.items.map((skill, i) => (
+                  <li key={i}>
                     <SkillMark icon={skill.icon} />
                     {skill.name}
                   </li>

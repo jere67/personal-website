@@ -33,7 +33,9 @@ function RoleDetail({ role }: { role: Role }) {
  * and a tap would seem to do nothing.
  */
 export function Roles({ roles }: { roles: Role[] }) {
-  const [chosen, setChosen] = useState(0);
+  const [picked, setChosen] = useState(0);
+  // Kept within the rows there are (the editor's live preview can take roles away).
+  const chosen = Math.min(picked, roles.length - 1);
   const flow = useLayout() === 'flow';
   const detail = <RoleDetail role={roles[chosen]} />;
 
@@ -45,7 +47,7 @@ export function Roles({ roles }: { roles: Role[] }) {
           <tbody role="rowgroup">
             {roles.flatMap((role, i) => [
               // The button inside the row covers the keyboard; the row itself is a larger target for a pointer.
-              <tr key={role.org} role="row" onClick={() => setChosen(i)}>
+              <tr key={i} role="row" onClick={() => setChosen(i)}>
                 <DateCell role={role} />
                 <th scope="row" role="rowheader">
                   <button type="button" className="org" aria-pressed={i === chosen} aria-controls="roleDetail">

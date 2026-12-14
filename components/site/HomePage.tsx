@@ -43,8 +43,8 @@ export function HomePage({ title, site, home, roles }: { title: string; site: Si
             <table aria-label="Experience" role="table">
               <RolesHead />
               <tbody role="rowgroup">
-                {roles.map((role) => (
-                  <tr key={role.org} role="row">
+                {roles.map((role, i) => (
+                  <tr key={i} role="row">
                     <DateCell role={role} />
                     <th scope="row" role="rowheader">
                       <div className="org"><Logo src={role.logo} deferred /><span>{role.org}</span></div>
@@ -75,7 +75,7 @@ export function HomePage({ title, site, home, roles }: { title: string; site: Si
               <div className="mag-clip">
                 <ul className="mag-track" id="magTrack">
                   {home.photos.map((photo, i) => (
-                    <li key={photo.src} className={photo.tall ? 'tall' : undefined}>
+                    <li key={i} className={photo.tall ? 'tall' : undefined}>
                       <Img src={photo.src} data-thumb={photo.thumb} alt={`Photograph ${i + 1} of ${home.photos.length}`} deferred />
                     </li>
                   ))}
@@ -90,10 +90,10 @@ export function HomePage({ title, site, home, roles }: { title: string; site: Si
           <section className="projects" aria-labelledby="h-work">
             <h2 id="h-work">Selected work</h2>
             <ul className="plates">
-              {home.selectedWork.map((work) => {
+              {home.selectedWork.map((work, i) => {
                 const shot = <Img src={work.image.src} alt="" width={work.image.w} height={work.image.h} deferred />;
                 return (
-                  <li key={work.title} className="pplate">
+                  <li key={i} className="pplate">
                     {work.link
                       ? <a className="shot" href={work.link} rel="noopener" tabIndex={-1} aria-hidden="true">{shot}</a>
                       : <span className="shot">{shot}</span>}
@@ -118,8 +118,8 @@ export function HomePage({ title, site, home, roles }: { title: string; site: Si
           <div className="contact">
             <h2 id="h-contact">Contact</h2>
             <ul className="linkrows">
-              {site.profiles.map((p) => (
-                <li key={p.name}>
+              {site.profiles.map((p, i) => (
+                <li key={i}>
                   <a href={p.url} rel="me"><span className="lr-name">{p.name}</span><span className="lr-handle">{p.handle}</span></a>
                 </li>
               ))}

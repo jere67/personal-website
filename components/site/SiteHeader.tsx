@@ -12,8 +12,8 @@ export function SiteHeader({ site }: { site: Site }) {
         <RouteLink to="experience" tab>Experience</RouteLink>
       </nav>
       <nav className="links" aria-label="Profiles">
-        {site.profiles.map((p) => (
-          <a key={p.name} href={p.url} rel="me">{p.name}</a>
+        {site.profiles.map((p, i) => (
+          <a key={i} href={p.url} rel="me">{p.name}</a>
         ))}
         <a href={`mailto:${site.email}`}>Email</a>
       </nav>

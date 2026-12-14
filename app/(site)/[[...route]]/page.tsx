@@ -1,8 +1,5 @@
 import type { Metadata } from 'next';
-import { AboutPage } from '@/components/site/AboutPage';
-import { ExperiencePage } from '@/components/site/ExperiencePage';
-import { HomePage } from '@/components/site/HomePage';
-import { ProjectsPage } from '@/components/site/ProjectsPage';
+import { SitePages } from '@/components/site/SitePages';
 import { ROUTES, pathOf, titleOf, type Route } from '@/lib/assets';
 import { getContent, getContentRevision } from '@/lib/content';
 
@@ -30,13 +27,5 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 }
 
 export default async function Page() {
-  const { site, home, facts, about, projects, experience } = await getContent();
-  return (
-    <>
-      <HomePage title={titleOf('home', site.name)} site={site} home={home} roles={experience.roles} />
-      <AboutPage title={titleOf('about', site.name)} about={about} facts={facts} />
-      <ProjectsPage title={titleOf('projects', site.name)} categories={projects.categories} />
-      <ExperiencePage title={titleOf('experience', site.name)} experience={experience} />
-    </>
-  );
+  return <SitePages content={await getContent()} />;
 }

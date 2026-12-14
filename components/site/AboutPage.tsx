@@ -12,7 +12,7 @@ function MusicList({ entries, round = false }: { entries: MusicEntry[]; round?: 
   return (
     <ol className="tracks">
       {entries.map((entry, i) => (
-        <li key={entry.art}>
+        <li key={i}>
           <span className="n">{pad(i + 1)}</span>
           <Img className={round ? 'round' : undefined} src={entry.art} alt="" width={96} height={96} fetchPriority="low" />
           <span className="t">{entry.title ?? entry.artist}</span>
@@ -30,7 +30,7 @@ export function AboutPage({ title, about, facts }: { title: string; about: Conte
       <Station id="about-bio" label="About" side="left">
         <h1 className="pt">About</h1>
         <div className="prose">
-          {about.bio.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          {about.bio.map((paragraph, i) => <p key={i}>{paragraph}</p>)}
         </div>
         <dl className="facts">
           <div>
@@ -50,8 +50,8 @@ export function AboutPage({ title, about, facts }: { title: string; about: Conte
       <Station id="about-interests" label="Interests" side="right">
         <h2>Interests</h2>
         <ul className="icards">
-          {about.interests.map((interest) => (
-            <li key={interest.name} className="plate">
+          {about.interests.map((interest, i) => (
+            <li key={i} className="plate">
               <div className="ic-head"><h3>{interest.name}</h3><span className="lab">{interest.kind}</span></div>
               <p>{interest.text}</p>
               <Brackets />
