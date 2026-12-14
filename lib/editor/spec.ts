@@ -7,7 +7,7 @@
 // or an image whose value is the whole object). Plain TypeScript, so `node --test` covers it.
 import type { ImageKind } from '../images/kinds.ts';
 import type { Content } from '../content/schema.ts';
-import type { Path } from './doc.ts';
+import { getIn, type Path } from './doc.ts';
 import type { Page, Place } from './preview.ts';
 
 /** How an image field's value is shaped, which decides how its upload fills it. */
@@ -64,6 +64,8 @@ export interface Screen {
   title: string;
   /** What the owner sees there, in a few words. */
   hint?: string;
+  /** Where the title comes from instead, when the owner names the screen (a project category). */
+  titleFrom?: Path;
   /** Where the field's object is: every field key is relative to it. */
   base: Path;
   /** The station that shows it; null for what no page shows (the description in search results). */
@@ -142,7 +144,8 @@ const project: ItemSpec = {
 
 const category = (k: number): Screen => ({
   id: `projects-${k}`,
-  title: `Screen ${k + 1}`,
+  title: `Category ${k + 1}`,
+  titleFrom: ['projects', 'categories', k, 'name'],
   base: ['projects', 'categories', k],
   place: { page: 'projects', station: k },
   fields: [
@@ -459,9 +462,16 @@ export function screenOf(path: Path): { page: PageSpec; screen: Screen } | null 
   return best && { page: best.page, screen: best.screen };
 }
 
-/** The screen showing a station of a page. */
+/** The screen showing a station of a page: the one on that page's own tab first (Home's top also shows Site). */
 export function screenAt(place: Place): { page: PageSpec; screen: Screen } | null {
-  return SCREENS.find(({ screen }) => screen.place?.page === place.page && screen.place.station === place.station) ?? null;
+  const at = SCREENS.filter(({ screen }) => screen.place?.page === place.page && screen.place.station === place.station);
+  return at.find(({ page }) => page.id === place.page) ?? at[0] ?? null;
+}
+
+/** A screen's title: its own, or the name the owner gave it in the document. */
+export function screenTitle(screen: Screen, doc: unknown): string {
+  const named = screen.titleFrom && getIn(doc, screen.titleFrom);
+  return typeof named === 'string' && named.trim() ? named.trim() : screen.title;
 }
 
 /** The project whose detail a path is in, if it is one of the fields only the detail shows. */
@@ -472,3 +482,34 @@ export function projectDetailOf(path: Path): { category: number; index: number }
 }
 
 export type { Content };
+
+/**
+ * Where a path is, in the owner's words: the page, the screen and the fields and items leading to it, for example
+ * ['Experience', 'Roles', 'Coinbase', 'Logo']. Items are named by their titles in `doc`.
+ */
+export function placeNames(doc: unknown, path: Path): string[] {
+  const found = screenOf(path);
+  if (!found) return [];
+  const names = [found.page.title];
+  const title = screenTitle(found.screen, doc);
+  if (title !== found.page.title) names.push(title);
+  let fields = found.screen.fields;
+  let at: Path = found.screen.base;
+  for (;;) {
+    const field = fields.find((f) => f.kind !== 'category' && fieldPath(at, f.key).every((key, i) => key === path[i]) && f.key !== null);
+    if (!field || field.kind === 'category') break;
+    const own = fieldPath(at, field.key);
+    if (field.label && names.at(-1) !== field.label) names.push(field.label);
+    if (field.kind === 'group') {
+      fields = field.fields;
+      at = own;
+    } else if (field.kind === 'list' && typeof path[own.length] === 'number') {
+      const index = path[own.length] as number;
+      const item = getIn(doc, [...own, index]);
+      names.push((field.item.title as (value: unknown, i: number) => string)(item, index));
+      fields = field.item.fields;
+      at = [...own, index];
+    } else break;
+  }
+  return names;
+}

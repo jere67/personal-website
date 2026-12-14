@@ -1,325 +1,519 @@
 'use client';
-// The raw editor: the whole content document as JSON, saved as a new revision; the revision history with restore;
-// and an upload form per kind of image, which answers with the value to paste into the document.
-// Deliberately plain. The designed editor replaces this view but can keep it as an advanced fallback.
-import Link from 'next/link';
-import { useState } from 'react';
-import type { EditorState, Issue, RevisionSummary } from '@/lib/content/editor';
-import { IMAGE_KINDS, MAX_UPLOAD_BYTES, type ImageKind } from '@/lib/images/kinds';
-import { awaitPublished, listHistory, loadEditorState, readRevision, restoreRevision, saveContent } from '../actions';
+// The editor: forms for the site's content, by page and screen, beside a live preview of the site that follows
+// every change. The draft is kept in this browser until it is saved; saving stores a new version and waits until
+// the public pages show it. See AGENTS.md ("The editor").
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { saveIssues, type Issue, type SaveRules } from '@/lib/content/limits';
+import type { Content } from '@/lib/content/schema';
+import type { RevisionSummary } from '@/lib/content/store';
+import { shapeProblems } from '@/lib/editor/check';
+import { moveToList, parsePath, pathText, setIn, updateList, type Path } from '@/lib/editor/doc';
+import { clearDraft, draftToOffer, readDrafts, writeDraft, type Draft } from '@/lib/editor/drafts';
+import { overflowText, type Overflow, type Place } from '@/lib/editor/preview';
+import { EDITOR_PAGES, projectDetailOf, screenAt, screenOf, screenTitle, type PageSpec } from '@/lib/editor/spec';
+import { awaitPublished, listHistory, loadEditorState, readRevision, restoreRevision, saveContent, signOut } from '../actions';
+import { ActionsContext, ProblemsContext, type Actions, type Problems } from './context';
+import { DraftDialog } from './DraftDialog';
+import { FormPane } from './FormPane';
+import { History, type HistoryList } from './History';
+import { PreviewPane, usePreview, type Device } from './Preview';
+import { SaveBar, type SaveState } from './SaveBar';
 
-type Status =
-  | { tone: 'ok' | 'error'; text: string }
-  | { tone: 'conflict'; text: string }
-  | { tone: 'denied'; text: string };
+export type Tab = PageSpec['id'] | 'history';
 
-type Result = Awaited<ReturnType<typeof saveContent>>;
-
-const when = (iso: string) => new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
-
-/** The status line once the public pages have (or have not) picked up a saved revision. */
-async function publication(id: string, verb: string): Promise<Status> {
-  const result = await awaitPublished(id);
-  if (!result.ok) return { tone: result.error === 'denied' ? 'denied' : 'error', text: `${verb} revision ${id}. ${result.message}` };
-  return result.published
-    ? { tone: 'ok', text: `${verb} revision ${id}. The public pages show it now.` }
-    : {
-        tone: 'error',
-        text:
-          `${verb} revision ${id}, but ${result.pending.join(', ')} did not show it within 30 seconds. ` +
-          'Visitors keep seeing the previous version until the pages are regenerated, which is tried again on the next visit. ' +
-          'Check the server log if this lasts.',
-      };
+/** The version the draft is based on. */
+interface Loaded {
+  base: string | null;
+  revision: RevisionSummary | null;
+  /** The document as loaded or last saved, compact: the draft has unsaved changes when it differs. */
+  compact: string;
+  /** Counts loads, so that a draft found in this browser is offered again after loading the newest version. */
+  load: number;
 }
 
-interface History {
-  items: RevisionSummary[];
-  next: string | null;
+/** A version from the history, on show in the preview and the forms (read only). */
+export interface Viewing {
+  revision: RevisionSummary;
+  content: Content | null;
+  json: string;
+  problems: string[];
 }
 
-export function Editor({
-  initial,
-  history: initialHistory,
-  kinds,
-}: {
-  initial: EditorState;
-  history: History | null;
-  kinds: Record<ImageKind, string>;
-}) {
-  const [state, setState] = useState(initial);
-  const [json, setJson] = useState(initial.database === 'ok' ? initial.json : '');
+export interface EditorProps {
+  login: string;
+  /** 'none': no database here, so the bundled content can be tried in the preview but not saved. */
+  database: 'ok' | 'none';
+  base: string | null;
+  revision: RevisionSummary | null;
+  json: string;
+  history: HistoryList | null;
+  saveRules: SaveRules;
+}
+
+const SIGN_IN = '/api/auth/github';
+const serialize = (content: unknown) => `${JSON.stringify(content, null, 2)}\n`;
+const noSubscription = () => () => {};
+const NARROW = '(max-width: 900px)';
+const subscribeNarrow = (change: () => void) => {
+  const query = matchMedia(NARROW);
+  query.addEventListener('change', change);
+  return () => query.removeEventListener('change', change);
+};
+const isNarrow = () => matchMedia(NARROW).matches;
+const isClient = () => true;
+const isServer = () => false;
+
+/** The place a tab opens the preview at: its first screen. */
+const firstPlace = (tab: Tab): Place | null => EDITOR_PAGES.find((page) => page.id === tab)?.screens[0]?.place ?? null;
+
+export function Editor(props: EditorProps) {
+  const { saveRules } = props;
+  const [loaded, setLoaded] = useState<Loaded>(() => ({
+    base: props.base,
+    revision: props.revision,
+    compact: JSON.stringify(JSON.parse(props.json)),
+    load: 0,
+  }));
+  const [doc, setDoc] = useState<Content>(() => JSON.parse(props.json));
+  const [broken, setBroken] = useState(() => shapeProblems(JSON.parse(props.json)));
+  const [history, setHistory] = useState<HistoryList | null>(props.history);
+  const [tab, setTab] = useState<Tab>(() => (broken.length ? 'history' : 'home'));
+  const [touched, setTouched] = useState<ReadonlySet<string>>(() => new Set());
+  const [submitted, setSubmitted] = useState(false);
+  const [serverIssues, setServerIssues] = useState<Issue[]>([]);
+  const [save, setSave] = useState<SaveState>({ step: 'idle' });
   const [note, setNote] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<Status | null>(null);
-  const [issues, setIssues] = useState<Issue[]>(initial.database === 'ok' ? initial.issues : []);
-  const [history, setHistory] = useState<History | null>(initialHistory);
-  const [viewing, setViewing] = useState<{ revision: RevisionSummary; json: string } | null>(null);
+  const [viewing, setViewing] = useState<Viewing | null>(null);
+  // On a phone or a narrow window the preview starts as a phone; the owner can switch.
+  const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, isServer);
+  const [deviceChoice, setDevice] = useState<Device | null>(null);
+  const device = deviceChoice ?? (narrow ? 'phone' : 'desktop');
+  const [plain, setPlain] = useState(false);
+  const [side, setSide] = useState<'edit' | 'preview'>('edit');
+  const [reveal, setReveal] = useState<{ path: string; at: number } | null>(null);
+  const [offerHandled, setOfferHandled] = useState(-1);
+  const [storageRefused, setStorageRefused] = useState(false);
 
-  const base = state.database === 'ok' ? state.base : null;
+  const docText = useMemo(() => JSON.stringify(doc), [doc]);
+  const dirty = docText !== loaded.compact;
+  const canSave = props.database === 'ok' && !broken.length;
 
-  /** Turns a refusal or failure into a status line, and the issues list when there are issues. */
-  function handleFailure(result: Exclude<Result, { ok: true }>) {
-    setIssues([]);
-    switch (result.error) {
-      case 'denied':
-        setStatus({ tone: 'denied', text: result.message });
-        break;
-      case 'invalid':
-        setIssues(result.issues);
-        setStatus({ tone: 'error', text: `Nothing was saved: ${result.issues.length} problem${result.issues.length === 1 ? '' : 's'} below.` });
-        break;
-      case 'conflict':
-        setStatus({ tone: 'conflict', text: result.message });
-        // Show the revision that got in first.
-        void listHistory(null).then((listed) => listed.ok && setHistory({ items: listed.items, next: listed.next }));
-        break;
-      default:
-        setStatus({ tone: 'error', text: result.message });
+  // What the preview shows: a version from the history while one is on show, otherwise the draft.
+  const shown = viewing?.content ?? doc;
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const preview = usePreview(frameRef, shown, firstPlace('home')!);
+
+  // Problems are worked out from a deferred copy of the draft, so that typing never waits for them.
+  const deferred = useDeferredValue(doc);
+  const clientIssues = useMemo(() => (broken.length ? [] : saveIssues(deferred, saveRules)), [deferred, saveRules, broken.length]);
+  const issues = serverIssues.length ? serverIssues : clientIssues;
+
+  // A draft kept in this browser, offered once per load: read on the client only, after the first render.
+  const client = useSyncExternalStore(noSubscription, isClient, isServer);
+  const offer = useMemo(() => {
+    if (!client || broken.length) return null;
+    return draftToOffer(readDrafts(localStorage), loaded.base, JSON.parse(loaded.compact));
+    // loaded.load is the reason to look again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client, loaded.base, loaded.load, broken.length]);
+  const pendingOffer = offer && offerHandled !== loaded.load ? offer : null;
+
+  // Keep the draft in this browser while it differs from what was loaded, and drop it when it does not.
+  useEffect(() => {
+    if (pendingOffer) return; // Not before the owner has chosen what to do with the one found.
+    const timer = setTimeout(() => {
+      if (!dirty) clearDraft(localStorage, loaded.base);
+      else if (!writeDraft(localStorage, loaded.base, JSON.parse(docText))) setStorageRefused(true);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [docText, dirty, loaded.base, pendingOffer]);
+
+  // Leaving with unsaved changes asks first.
+  useEffect(() => {
+    if (!dirty) return;
+    const guard = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', guard);
+    return () => window.removeEventListener('beforeunload', guard);
+  }, [dirty]);
+
+  useEffect(() => {
+    document.title = dirty ? 'Editor (unsaved changes)' : 'Editor';
+  }, [dirty]);
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // The actions every control uses. Stable: they change the draft through functional updates only.
+  // ---------------------------------------------------------------------------------------------------------------
+  const { show } = preview;
+  const edited = useCallback(() => {
+    setServerIssues((current) => (current.length ? [] : current));
+    setSave((current) => (current.step === 'published' || current.step === 'unpublished' || current.step === 'invalid' || current.step === 'error' ? { step: 'idle' } : current));
+  }, []);
+  const actions = useMemo<Actions>(
+    () => ({
+      set(path: Path, value: unknown) {
+        setDoc((current) => setIn(current, path, value));
+        edited();
+      },
+      list(path: Path, change: (list: unknown[]) => void) {
+        setDoc((current) => updateList(current, path, change));
+        edited();
+      },
+      moveTo(from: Path, to: Path) {
+        setDoc((current) => moveToList(current, from, to));
+        edited();
+        const index = to[2] as number;
+        show({ page: 'projects', station: index });
+      },
+      focus(path: Path) {
+        const found = screenOf(path);
+        if (found?.screen.place) show(found.screen.place, projectDetailOf(path));
+      },
+      touch(path: Path) {
+        const text = pathText(path);
+        setTouched((current) => (current.has(text) ? current : new Set(current).add(text)));
+      },
+      signInHref: SIGN_IN,
+    }),
+    [edited, show],
+  );
+
+  const tileNames = useMemo(() => {
+    const names = new Map<number, string[]>();
+    for (const group of shown.experience.skills) {
+      for (const skill of group.items) if ('tile' in skill.icon) names.set(skill.icon.tile, [...(names.get(skill.icon.tile) ?? []), skill.name]);
     }
+    return names;
+  }, [shown.experience.skills]);
+
+  const problems = useMemo<Problems>(
+    () => ({
+      issues: viewing ? [] : issues,
+      shown: (path: string) =>
+        submitted || touched.has(path) || [...touched].some((t) => t.startsWith(`${path}.`) || t.startsWith(`${path}[`)),
+      categories: shown.projects.categories.map((category) => category.name),
+      readOnly: !!viewing || (!canSave && props.database === 'ok'),
+      tileNames,
+      reveal,
+    }),
+    [issues, submitted, touched, shown.projects.categories, viewing, tileNames, canSave, props.database, reveal],
+  );
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Moving around
+  // ---------------------------------------------------------------------------------------------------------------
+  function openTab(next: Tab) {
+    setTab(next);
+    const place = firstPlace(next);
+    if (place) show(place);
+    document.querySelector('.ed-forms')?.scrollTo({ top: 0 });
   }
 
-  async function refresh(keepStatus = true) {
-    const [loaded, listed] = await Promise.all([loadEditorState(), listHistory(null)]);
-    if (loaded.ok) {
-      setState(loaded.state);
-      setJson(loaded.state.database === 'ok' ? loaded.state.json : '');
-      setIssues(loaded.state.database === 'ok' ? loaded.state.issues : []);
-    } else {
-      setStatus({ tone: 'denied', text: loaded.message });
-    }
-    if (listed.ok) setHistory({ items: listed.items, next: listed.next });
-    if (!keepStatus) setStatus(null);
+  /** Opens the field at a path: its page, any list item it is in, and focus on it. */
+  const jumpTo = useCallback(
+    (path: string) => {
+      const found = screenOf(parsePath(path));
+      if (found) setTab(found.page.id);
+      setSide('edit');
+      setReveal({ path, at: performance.now() });
+      if (found?.screen.place) show(found.screen.place, projectDetailOf(parsePath(path)));
+    },
+    [show],
+  );
+
+  function jumpToScreen(place: Place) {
+    const found = screenAt(place);
+    if (!found) return;
+    setTab(found.page.id);
+    setSide('edit');
+    show(place);
+    requestAnimationFrame(() => document.getElementById(`screen-${found.screen.id}`)?.scrollIntoView({ block: 'start' }));
   }
 
-  async function save(event: React.FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setStatus({ tone: 'ok', text: 'Saving…' });
+  // ---------------------------------------------------------------------------------------------------------------
+  // Saving
+  // ---------------------------------------------------------------------------------------------------------------
+  async function publish(revision: RevisionSummary) {
+    setSave({ step: 'publishing', revision });
     try {
-      const result = await saveContent({ json, base, note });
-      if (!result.ok) return handleFailure(result);
-      setIssues([]);
-      setNote('');
-      setState((s) => (s.database === 'ok' ? { ...s, base: result.revision.id, revision: result.revision, issues: [] } : s));
-      setStatus({ tone: 'ok', text: `Saved revision ${result.revision.id}. Waiting for the public pages to show it…` });
-      const [listed, published] = await Promise.all([listHistory(null), publication(result.revision.id, 'Saved')]);
-      if (listed.ok) setHistory({ items: listed.items, next: listed.next });
-      setStatus(published);
-    } finally {
-      setBusy(false);
+      const result = await awaitPublished(revision.id);
+      if (!result.ok) setSave({ step: 'unpublished', revision, pending: [] });
+      else setSave(result.published ? { step: 'published', revision } : { step: 'unpublished', revision, pending: result.pending });
+    } catch {
+      setSave({ step: 'unpublished', revision, pending: [] });
     }
   }
 
-  async function reload() {
-    if (!window.confirm('Load the newest revision? Your unsaved changes in the box are replaced.')) return;
-    setBusy(true);
+  function savedAs(revision: RevisionSummary, content: Content) {
+    clearDraft(localStorage, loaded.base);
+    setLoaded((current) => ({ base: revision.id, revision, compact: JSON.stringify(content), load: current.load }));
+    setHistory((current) => current && { ...current, items: [revision, ...current.items.filter((item) => item.id !== revision.id)] });
+    setNote('');
+    setSubmitted(false);
+    setTouched(new Set());
+    setServerIssues([]);
+  }
+
+  async function onSave() {
+    if (!canSave || save.step === 'saving' || save.step === 'publishing') return;
+    if (clientIssues.length) {
+      setSubmitted(true);
+      setSave({ step: 'invalid' });
+      return;
+    }
+    const content = doc;
+    setSave({ step: 'saving' });
     try {
-      await refresh(false);
-    } finally {
-      setBusy(false);
+      const result = await saveContent({ json: serialize(content), base: loaded.base, note });
+      if (result.ok) {
+        savedAs(result.revision, content);
+        await publish(result.revision);
+        return;
+      }
+      switch (result.error) {
+        case 'invalid':
+          setSubmitted(true);
+          setServerIssues(result.issues);
+          setSave({ step: 'invalid' });
+          break;
+        case 'conflict':
+          setSave({ step: 'conflict' });
+          break;
+        case 'denied':
+          setSave({ step: 'denied', message: result.message });
+          break;
+        default:
+          setSave({ step: 'error', message: result.message });
+      }
+    } catch {
+      setSave({ step: 'error', message: 'The save did not reach the site. Check the connection and try again; your changes are kept.' });
     }
   }
 
-  async function restore(revision: RevisionSummary) {
-    if (!window.confirm(`Restore revision ${revision.id}? It is saved again as a new revision, and the box is reloaded with it.`)) return;
-    setBusy(true);
-    setStatus({ tone: 'ok', text: `Restoring revision ${revision.id}…` });
+  /** After a conflict: load the newest version. The draft stays in this browser and is offered over it. */
+  async function loadNewest() {
+    if (dirty) writeDraft(localStorage, loaded.base, doc);
+    setSave({ step: 'loading' });
     try {
-      const result = await restoreRevision({ id: revision.id, base });
-      if (!result.ok) return handleFailure(result);
-      await refresh();
-      setStatus({ tone: 'ok', text: `Restored revision ${revision.id} as revision ${result.revision.id}. Waiting for the public pages to show it…` });
-      setStatus(await publication(result.revision.id, `Restored revision ${revision.id} as`));
-    } finally {
-      setBusy(false);
+      const result = await loadEditorState();
+      if (!result.ok) return setSave({ step: 'denied', message: result.message });
+      const { state } = result;
+      if (state.database !== 'ok') return setSave({ step: 'error', message: 'The content database could not be read. Try again in a moment.' });
+      const content = JSON.parse(state.json) as Content;
+      setDoc(content);
+      setBroken(shapeProblems(content));
+      setLoaded((current) => ({ base: state.base, revision: state.revision, compact: JSON.stringify(content), load: current.load + 1 }));
+      setServerIssues([]);
+      setSave({ step: 'idle' });
+      const list = await listHistory(null);
+      if (list.ok) setHistory({ items: list.items, next: list.next });
+    } catch {
+      setSave({ step: 'error', message: 'The newest version could not be loaded. Check the connection and try again.' });
     }
   }
 
-  async function view(revision: RevisionSummary) {
-    const result = await readRevision(revision.id);
-    if (result.ok) setViewing({ revision: result.revision, json: result.json });
-    else if (result.error === 'denied' || result.error === 'not-found' || result.error === 'database' || result.error === 'no-database') {
-      setStatus({ tone: result.error === 'denied' ? 'denied' : 'error', text: result.message });
+  // ---------------------------------------------------------------------------------------------------------------
+  // The history
+  // ---------------------------------------------------------------------------------------------------------------
+  async function viewRevision(id: string): Promise<string | null> {
+    const result = await readRevision(id);
+    if (!result.ok) return 'message' in result ? result.message : 'That version could not be read.';
+    let content: unknown = null;
+    try {
+      content = JSON.parse(result.json);
+    } catch {
+      content = null;
     }
+    const problems = content ? shapeProblems(content) : ['It is not a readable document.'];
+    setViewing({ revision: result.revision, content: problems.length ? null : (content as Content), json: result.json, problems });
+    return null;
   }
 
-  async function more() {
-    if (!history?.next) return;
-    const listed = await listHistory(history.next);
-    if (listed.ok) setHistory({ items: [...history.items, ...listed.items], next: listed.next });
+  async function restore(viewed: Viewing): Promise<string | null> {
+    const result = await restoreRevision({ id: viewed.revision.id, base: loaded.base });
+    if (!result.ok) {
+      if (result.error === 'conflict') return 'A newer version was saved since this page was loaded. Reload the page, then restore again.';
+      if (result.error === 'invalid') return `This version cannot be restored as it is: ${result.issues.map((i) => `${i.path || 'the document'}: ${i.message}`).join('; ')}`;
+      if (result.error === 'denied') return `${result.message} Sign in again in a new tab, then restore.`;
+      return result.message;
+    }
+    clearDraft(localStorage, loaded.base);
+    const content = viewed.content ?? (JSON.parse(viewed.json) as Content);
+    setDoc(content);
+    setBroken(shapeProblems(content));
+    savedAs(result.revision, content);
+    setViewing(null);
+    if (tab === 'history' && broken.length) setTab('home');
+    await publish(result.revision);
+    return null;
   }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // The draft found in this browser
+  // ---------------------------------------------------------------------------------------------------------------
+  function restoreDraft(draft: Draft) {
+    const content = draft.content as Content;
+    if (draft.base !== loaded.base) clearDraft(localStorage, draft.base);
+    setDoc(content);
+    setOfferHandled(loaded.load);
+  }
+
+  function discardDraft(draft: Draft) {
+    clearDraft(localStorage, draft.base);
+    setOfferHandled(loaded.load);
+  }
+
+  // Where the preview is, in words, and the screen the forms mark as on show.
+  const at = preview.state.at;
+  const atScreen = at ? screenAt(at) : null;
+  const atLabel = at ? `${EDITOR_PAGES.find((page) => page.id === at.page)?.title}, screen ${at.station + 1}${atScreen ? `: ${screenTitle(atScreen.screen, shown)}` : ''}` : '';
+  const overflow: Overflow[] = useMemo(
+    () => (viewing ? [] : [...(preview.state.overflow.frame ?? []), ...(preview.state.overflow.flow ?? [])]),
+    [preview.state.overflow, viewing],
+  );
+
+  // After a jump to a field: once its page and list item are drawn, put focus on it (or on the nearest part of the
+  // form that holds it: a problem may be about a whole list, or a value with no control of its own).
+  useEffect(() => {
+    if (!reveal) return;
+    const frame = requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const path = parsePath(reveal.path);
+        for (let length = path.length; length > 0; length--) {
+          const text = pathText(path.slice(0, length));
+          const target =
+            document.getElementById(`f-${text.replace(/[^a-zA-Z0-9]+/g, '-')}`) ??
+            document.querySelector<HTMLElement>(`[data-path="${CSS.escape(text)}"], [data-item="${CSS.escape(text)}"]`);
+          if (!target || target.closest('[hidden]')) continue;
+          target.scrollIntoView({ block: 'center' });
+          const focusable = target.matches('input, textarea, select, button') ? target : target.querySelector<HTMLElement>('input, textarea, select, button');
+          focusable?.focus({ preventScroll: true });
+          return;
+        }
+      }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [reveal]);
+
+  const formsRef = useRef<HTMLDivElement>(null);
+  const page = EDITOR_PAGES.find((p) => p.id === tab);
+
+  const previewNotice = viewing ? (
+    <p className="ed-preview-note" role="status">
+      Showing version {viewing.revision.id}{viewing.content ? '' : ', which cannot be shown: it does not have the shape the pages need'}.
+      <button type="button" className="ed-link" onClick={() => setViewing(null)}>Back to your draft</button>
+    </p>
+  ) : preview.state.blocked.length ? (
+    <p className="ed-preview-note warn" role="status">
+      The preview shows your last change that could be shown. {preview.state.blocked.join(' ')}
+    </p>
+  ) : null;
 
   return (
-    <>
-      {state.database === 'none' && (
-        <p className="ed-notice" role="status">
-          No content database is configured (<code>DATABASE_URL</code> is not set), so nothing can be saved here. The
-          site shows the bundled content, <code>data/content.ts</code>. Image uploads still work.
-        </p>
-      )}
-      {state.database === 'error' && (
-        <p className="ed-notice" role="alert">
-          The content database could not be read: {state.message}
-        </p>
-      )}
+    <ActionsContext value={actions}>
+      <ProblemsContext value={problems}>
+        <div className="ed-app" data-side={side}>
+          <header className="ed-top">
+            <p className="ed-brand">Editor</p>
+            <nav className="ed-tabs" aria-label="Pages">
+              {EDITOR_PAGES.map((p) => (
+                <button key={p.id} type="button" className="ed-tab" aria-current={tab === p.id ? 'page' : undefined} disabled={!!broken.length} onClick={() => openTab(p.id)}>
+                  {p.title}
+                  {problemCount(issues, p, submitted) > 0 && <span className="ed-tab-dot"><span className="sr">, has problems</span></span>}
+                </button>
+              ))}
+              <button type="button" className="ed-tab" aria-current={tab === 'history' ? 'page' : undefined} onClick={() => openTab('history')}>
+                History
+              </button>
+            </nav>
+            <div className="ed-seg ed-sides" role="group" aria-label="Show">
+              <button type="button" aria-pressed={side === 'edit'} onClick={() => setSide('edit')}>Edit</button>
+              <button type="button" aria-pressed={side === 'preview'} onClick={() => setSide('preview')}>Preview</button>
+            </div>
+            <Account login={props.login} />
+          </header>
 
-      {state.database === 'ok' && (
-        <section aria-labelledby="ed-doc">
-          <h2 id="ed-doc">Content</h2>
-          <p className="ed-meta">
-            {state.revision
-              ? `Editing revision ${state.revision.id}, saved ${when(state.revision.createdAt)}${state.revision.note ? `: “${state.revision.note}”` : ''}.`
-              : 'Nothing is saved yet: this is the bundled content. Saving stores it as the first revision.'}
-          </p>
-          {state.issues.length > 0 && (
-            <p className="ed-notice" role="alert">
-              This revision does not match the content schema, so the public pages cannot be rendered from it: they keep
-              showing the last version that could. Fix the problems listed below and save, or restore an earlier revision.
-            </p>
-          )}
-          <form onSubmit={save} className="ed-form">
-            <label htmlFor="ed-json">Content document (JSON)</label>
-            <textarea
-              id="ed-json"
-              value={json}
-              onChange={(e) => setJson(e.target.value)}
-              spellCheck={false}
-              autoComplete="off"
-              aria-describedby="ed-issues"
-              aria-invalid={issues.length > 0}
-            />
-            <label htmlFor="ed-note">Note (optional, shown in the history)</label>
-            <input id="ed-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
-            <div className="ed-row">
-              <button type="submit" className="ed-button" disabled={busy}>Save</button>
-              {status?.tone === 'conflict' && (
-                <button type="button" className="ed-button" onClick={reload} disabled={busy}>Load the newest revision</button>
+          <div className="ed-body">
+            <div className="ed-left">
+              <div className="ed-forms" ref={formsRef}>
+                {props.database === 'none' && (
+                  <p className="ed-banner" role="status">
+                    No content database is set up here, so changes cannot be saved. You can still try them in the preview.
+                  </p>
+                )}
+                {storageRefused && (
+                  <p className="ed-banner warn" role="status">
+                    This browser is not keeping a copy of your changes (its storage is full or blocked). Save before you leave the page.
+                  </p>
+                )}
+                {broken.length > 0 && tab !== 'history' ? null : tab === 'history' ? (
+                  <History
+                    list={history}
+                    setList={setHistory}
+                    current={loaded.base}
+                    viewing={viewing}
+                    broken={broken}
+                    dirty={dirty}
+                    canRestore={props.database === 'ok'}
+                    onView={viewRevision}
+                    onClose={() => setViewing(null)}
+                    onRestore={restore}
+                  />
+                ) : page ? (
+                  <FormPane page={page} doc={shown} at={at} overflow={overflow} reveal={reveal} viewing={viewing} onShow={(place) => show(place)} onBack={() => setViewing(null)} />
+                ) : null}
+              </div>
+              {props.database === 'ok' && !broken.length && (
+                <SaveBar
+                  state={save}
+                  dirty={dirty}
+                  note={note}
+                  onNote={setNote}
+                  onSave={onSave}
+                  onLoadNewest={loadNewest}
+                  issues={issues}
+                  doc={doc}
+                  showIssues={submitted}
+                  overflow={overflow.map((item) => ({ item, text: overflowText(item) }))}
+                  onJump={jumpTo}
+                  onJumpScreen={jumpToScreen}
+                  base={loaded.base}
+                  signInHref={SIGN_IN}
+                  disabled={!!viewing}
+                />
               )}
             </div>
-          </form>
-        </section>
-      )}
-
-      <div className="ed-status" role="status" aria-live="polite">
-        {status && (
-          <p className={`ed-${status.tone}`}>
-            {status.text}
-            {status.tone === 'denied' && <> <Link href="/edit">Sign in again</Link>.</>}
-            {status.tone === 'conflict' && ' Load the newest revision and apply your change again; copy your text first if you need it.'}
-          </p>
+            <PreviewPane
+              frameRef={frameRef}
+              channel={preview}
+              device={device}
+              plain={plain}
+              onDevice={setDevice}
+              onPlain={setPlain}
+              label={viewing ? `Version ${viewing.revision.id}` : atLabel}
+              notice={previewNotice}
+              startPage="home"
+            />
+          </div>
+        </div>
+        {pendingOffer && (
+          <DraftDialog offer={pendingOffer} base={loaded.base} onRestore={restoreDraft} onDiscard={discardDraft} />
         )}
-        <ul id="ed-issues" className="ed-issues">
-          {issues.map((issue, i) => (
-            <li key={i}>
-              <code>{issue.path || '(document)'}</code>: {issue.message}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {history && (
-        <section aria-labelledby="ed-history">
-          <h2 id="ed-history">History</h2>
-          {history.items.length === 0 ? (
-            <p>No revisions yet.</p>
-          ) : (
-            <ol className="ed-history">
-              {history.items.map((revision) => (
-                <li key={revision.id}>
-                  <span>
-                    <strong>{revision.id}</strong> · {when(revision.createdAt)}
-                    {revision.note && <> · {revision.note}</>}
-                    {revision.id === base && <> · <em>newest</em></>}
-                  </span>
-                  <span className="ed-row">
-                    <button type="button" className="ed-button" onClick={() => view(revision)} disabled={busy}>
-                      View<span className="sr"> revision {revision.id}</span>
-                    </button>
-                    {revision.id !== base && (
-                      <button type="button" className="ed-button" onClick={() => restore(revision)} disabled={busy}>
-                        Restore<span className="sr"> revision {revision.id}</span>
-                      </button>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
-          {history.next && (
-            <button type="button" className="ed-button" onClick={more} disabled={busy}>Older revisions</button>
-          )}
-          {viewing && (
-            <div className="ed-form">
-              <label htmlFor="ed-view">Revision {viewing.revision.id} (read only)</label>
-              <textarea id="ed-view" value={viewing.json} readOnly spellCheck={false} />
-              <div className="ed-row">
-                <button type="button" className="ed-button" onClick={() => setViewing(null)}>Close</button>
-              </div>
-            </div>
-          )}
-        </section>
-      )}
-
-      <section aria-labelledby="ed-uploads">
-        <h2 id="ed-uploads">Images</h2>
-        <p className="ed-meta">
-          Each upload is resized, stripped of its metadata (including any GPS position) and stored as WebP. Paste the
-          value it returns into the document where the label says. Files up to {MAX_UPLOAD_BYTES / 1_000_000} MB.
-        </p>
-        {IMAGE_KINDS.map((kind) => (
-          <Upload key={kind} kind={kind} label={kinds[kind]} />
-        ))}
-      </section>
-    </>
+      </ProblemsContext>
+    </ActionsContext>
   );
 }
 
-function Upload({ kind, label }: { kind: ImageKind; label: string }) {
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const id = `ed-up-${kind}`;
+/** How many problems a page has, for the dot on its tab (after a save was refused, or for fields left). */
+function problemCount(issues: Issue[], page: PageSpec, submitted: boolean) {
+  if (!submitted) return 0;
+  return issues.filter((issue) => screenOf(parsePath(issue.path))?.page.id === page.id).length;
+}
 
-  async function upload(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const file = new FormData(event.currentTarget).get('file');
-    if (!(file instanceof File) || !file.size) return setResult({ ok: false, text: 'Choose a file first.' });
-    if (file.size > MAX_UPLOAD_BYTES) {
-      return setResult({ ok: false, text: `The file is larger than ${MAX_UPLOAD_BYTES / 1_000_000} MB. Shrink it before uploading.` });
-    }
-    setBusy(true);
-    setResult(null);
-    try {
-      const response = await fetch(`/api/edit/upload?kind=${kind}`, { method: 'POST', body: file, headers: { 'Content-Type': file.type || 'application/octet-stream' } });
-      const body = (await response.json().catch(() => null)) as { value?: unknown; error?: string } | null;
-      setResult(
-        response.ok && body && 'value' in body
-          ? { ok: true, text: JSON.stringify(body.value, null, 2) }
-          : { ok: false, text: body?.error ?? `The upload failed (HTTP ${response.status}).` },
-      );
-    } catch {
-      setResult({ ok: false, text: 'The upload did not reach the server.' });
-    } finally {
-      setBusy(false);
-    }
-  }
-
+function Account({ login }: { login: string }) {
   return (
-    <form className="ed-upload" onSubmit={upload} aria-labelledby={`${id}-label`}>
-      <label id={`${id}-label`} htmlFor={id}>{label}</label>
-      <div className="ed-row">
-        <input id={id} name="file" type="file" accept="image/*" />
-        <button type="submit" className="ed-button" disabled={busy}>Upload</button>
-      </div>
-      {result && (
-        result.ok ? (
-          <div className="ed-row">
-            <output htmlFor={id}><pre>{result.text}</pre></output>
-            <button type="button" className="ed-button" onClick={() => navigator.clipboard.writeText(result.text)}>Copy</button>
-          </div>
-        ) : (
-          <p className="ed-error" role="alert">{result.text}</p>
-        )
-      )}
+    <form className="ed-account" action={signOut}>
+      <span className="ed-who" title="Signed in with GitHub">{login || 'Owner'}</span>
+      <button type="submit" className="ed-btn quiet">Sign out</button>
     </form>
   );
 }

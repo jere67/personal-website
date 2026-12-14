@@ -72,3 +72,13 @@ export function renderBlockers(content: Content): string[] {
   }
   return blockers;
 }
+
+const PAGE_TITLES: Record<Page, string> = { home: 'Home', about: 'About', projects: 'Projects', experience: 'Experience' };
+
+/** An overflow in the owner's words: "Experience, screen 1: the roles table runs 40 px off the screen on desktop". */
+export function overflowText(item: Overflow): string {
+  const where = `${PAGE_TITLES[item.page]}, screen ${item.station + 1}`;
+  const on = item.layout === 'frame' ? 'on desktop' : 'on a phone';
+  if (item.kind === 'cut') return `${where}: ${item.what} is cut short ${on}${item.text ? ` ("${item.text}")` : ''}`;
+  return `${where}: ${item.what} runs ${Math.round(item.by)} px off the screen ${on}`;
+}

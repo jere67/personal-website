@@ -7,10 +7,11 @@ import type { z } from 'zod';
 import { BUNDLED_CONTENT } from '../data/content.ts';
 import { contentSchema, type Content } from '../lib/content/schema.ts';
 import { shapeProblems } from '../lib/editor/check.ts';
+import { plainMessages } from '../lib/editor/messages.ts';
 import { getIn, moveItem, moveToList, parsePath, pathText, setIn, updateList, type Path } from '../lib/editor/doc.ts';
 import { clearDraft, draftKey, draftToOffer, readDrafts, writeDraft } from '../lib/editor/drafts.ts';
-import { acceptMessage, renderBlockers } from '../lib/editor/preview.ts';
-import { EDITOR_PAGES, fieldPath, projectDetailOf, screenAt, screenOf, type Field } from '../lib/editor/spec.ts';
+import { acceptMessage, overflowText, renderBlockers } from '../lib/editor/preview.ts';
+import { EDITOR_PAGES, fieldPath, placeNames, projectDetailOf, screenAt, screenOf, type Field } from '../lib/editor/spec.ts';
 import { inputOf, tagsOf, valueOf } from '../lib/editor/values.ts';
 import { encodingsFor, shrinkTarget } from '../lib/images/shrink.ts';
 
@@ -243,6 +244,18 @@ test('each field leads to the screen that shows it', () => {
   assert.equal(projectDetailOf(parsePath('projects.categories[1].items[4].title')), null);
 });
 
+test('a problem says where it is in the owner\'s words', () => {
+  const doc = copy();
+  const names = (text: string) => placeNames(doc, parsePath(text));
+  assert.deepEqual(names('experience.roles[0].logo'), ['Experience', 'Roles', doc.experience.roles[0].org, 'Logo']);
+  assert.deepEqual(names('home.photos[2].src'), ['Home', 'Photos and selected work', 'Photos', 'Photo 3']);
+  assert.deepEqual(names('site.email'), ['Home', 'Contact', 'Email']);
+  assert.deepEqual(names('facts.timeZone'), ['About', 'Time zone']);
+  assert.deepEqual(names('projects.categories[1].items[0].tech[2]'), ['Projects', doc.projects.categories[1].name, 'Projects', doc.projects.categories[1].items[0].title, 'Built with']);
+  assert.deepEqual(names('experience.skills[0].items[1].icon.tile'), ['Experience', 'Skills', 'Groups', doc.experience.skills[0].items[0] && doc.experience.skills[0].group, 'Skills', doc.experience.skills[0].items[1].name, 'Icon']);
+  assert.deepEqual(names('projects.categories'), []);
+});
+
 // ---------------------------------------------------------------------------------------------------------------
 // Drafts
 // ---------------------------------------------------------------------------------------------------------------
@@ -302,6 +315,17 @@ test('the preview and the editor accept messages only from each other, on the si
   assert.equal(acceptMessage({ origin: own, source: null }, null, own), false);
 });
 
+test('what does not fit is said in the owner\'s words', () => {
+  assert.equal(
+    overflowText({ page: 'experience', station: 0, layout: 'frame', kind: 'off', what: 'the roles table', by: 40.4 }),
+    'Experience, screen 1: the roles table runs 40 px off the screen on desktop',
+  );
+  assert.equal(
+    overflowText({ page: 'projects', station: 2, layout: 'flow', kind: 'cut', what: 'a project title', by: 12, text: 'A long title' }),
+    'Projects, screen 3: a project title is cut short on a phone ("A long title")',
+  );
+});
+
 test('the preview renders any draft except what would break the pages', () => {
   assert.deepEqual(renderBlockers(copy()), []);
   const half = copy();
@@ -343,4 +367,17 @@ test('a large image is shrunk only as far as its largest variant allows', () => 
   assert.deepEqual(shrinkTarget('photo', 1200, 800), { w: 1200, h: 800 }, 'never enlarged');
   assert.deepEqual(encodingsFor('logo'), [{ type: 'image/png' }], 'logos keep transparency');
   assert.equal(encodingsFor('photo')[0].type, 'image/jpeg');
+});
+
+test('problems are worded for the owner, each once', () => {
+  assert.deepEqual(
+    plainMessages([
+      'Expected a site path starting with "/" or an https:// URL',
+      'Images must be site paths (/space/...) or files uploaded through the editor',
+      'Too small: expected string to have >=1 characters',
+      'Too small: expected string to have >=1 characters',
+      'Something new',
+    ]),
+    ['Add an image.', 'This image is not stored with the site. Upload it here again.', 'Fill this in.', 'Something new'],
+  );
 });
