@@ -398,6 +398,9 @@ html[data-hold] .loadslot { opacity: 1; visibility: visible; }
 .tp .col.wide { width: 70rem; }
 .tp .col.right.wide { width: 70rem; }
 .tp .col.grid { width: 78rem; }
+/* Education is the fullest screen: with the current coursework it would run off the bottom of the frame,
+   so its column starts higher, leaving the same gap under the tabs as it leaves at the bottom. */
+#experience-education .col { top: 5.2rem; }
 .pt { font: 600 9.6rem/0.82 var(--display); text-transform: uppercase; letter-spacing: 0; margin-left: -0.4rem; }
 .tp .col > h2:first-child, .tp .col > .cat-head:first-child { margin-top: 3.2rem; }
 .lab { color: var(--text-2); }
