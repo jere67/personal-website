@@ -35,8 +35,9 @@ export function getStore(): ContentStore | null {
 }
 
 /**
- * The newest revision, cached across requests and builds until revalidateContent() runs. Failures throw and are
- * not cached, so an unreachable database is tried again on the next render rather than remembered.
+ * The newest revision, cached until revalidateContent() runs. The key holds the build's CONTENT_BUILD
+ * (next.config.js), so each build reads the database afresh and its server instances then share one entry.
+ * Failures throw and are not cached, so an unreachable database is tried again on the next render.
  */
 const readLatestRevision = unstable_cache(
   async (): Promise<{ id: string; content: unknown } | null> => {
@@ -45,7 +46,7 @@ const readLatestRevision = unstable_cache(
     const revision = await store.latest();
     return revision && { id: revision.id, content: revision.content };
   },
-  ['content', 'latest-revision'],
+  ['content', 'latest-revision', process.env.CONTENT_BUILD ?? ''],
   { tags: [CONTENT_TAG] },
 );
 

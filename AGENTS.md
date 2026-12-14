@@ -99,6 +99,7 @@ It is stored whole, as revisions, and the pages render only a document that has 
   Once a database holds revisions, edits to this file no longer show on a site that uses that database.
 - `lib/content/index.ts` (server only) exports `getContent()`, which every page, layout and `generateMetadata` reads; server components pass the parts down as props, and client components import only types from the schema.
   It reads the newest revision through `unstable_cache` under the tag `content`, with no expiry, so the four pages stay static (●) and carry that tag.
+  The cache key includes `CONTENT_BUILD`, a value fixed per build in `next.config.js`, so a build always reads the database afresh rather than reusing an earlier build's read.
   `revalidateContent()` calls `revalidateTag('content', 'max')`: each page is regenerated on its next request, which is itself served the previous page.
   If the database cannot be read during that regeneration, Next.js keeps the previously cached revision, so an outage after a save does not bring back the bundled content.
   Nothing under `app/(site)` may read cookies, headers or a session, which would make the pages render per request.
@@ -109,7 +110,8 @@ It is stored whole, as revisions, and the pages render only a document that has 
 - Images in the document are full site paths (`/space/v1/img/...`) or absolute `https://` URLs, never bare file names, each with the intrinsic size where the markup states one.
 - The four project categories are fixed in number (one station each over Jupiter); projects live inside their category, so renaming a category cannot strand a project.
 - A skill's icon is either `{ tile }`, its index in the sprite, or `{ src }`, an image drawn in a tile of the same size.
-- The owner's name appears in code nowhere: page titles come from `titleOf()` in `lib/assets.ts`, and each `<main data-page>` carries its title in `data-title` for the scene engine.
+- Nothing the pages render hard-codes the owner's name: page titles come from `titleOf()` in `lib/assets.ts`, and each `<main data-page>` carries its title in `data-title` for the scene engine.
+  The exceptions are the signature's drawn strokes (artwork) and the `jere67` account names in the two API routes.
 
 ### Code layout
 

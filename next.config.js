@@ -1,5 +1,13 @@
+import { randomUUID } from 'node:crypto';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: {
+    // A value fixed for each build and written into its server code. lib/content/index.ts puts it in the cache
+    // key of the content read, so every build reads the newest revision from the database instead of reusing a
+    // read cached by an earlier build, which could predate a save made without revalidating.
+    CONTENT_BUILD: randomUUID(),
+  },
   // The repo lives inside a workspace that has its own package-lock.json; pin the root here.
   turbopack: {
     root: import.meta.dirname,
