@@ -19,7 +19,7 @@ export function HomePage() {
       <section className="snap" id="approach" data-label="Top" aria-labelledby="name">
         <div className="panel" data-panel="0">
           <figure className="portrait">
-            <Img file="portrait_circle.webp" alt={`Portrait of ${SITE.name}`} width={516} height={560} loading="eager" fetchPriority="high" />
+            <Img file="portrait_circle.webp" alt={`Portrait of ${SITE.name}`} width={589} height={640} loading="eager" fetchPriority="high" />
           </figure>
           <Signature />
         </div>
