@@ -14,10 +14,21 @@ const nextConfig = {
       },
       {
         // The editor is private: never cached, never indexed. (Its Route Handlers set the same on their responses.)
+        // No other page may frame it.
         source: '/edit',
         headers: [
           { key: 'Cache-Control', value: 'no-store' },
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+        ],
+      },
+      {
+        // The editor's live preview: the same, and only the editor itself (this origin) may frame it.
+        source: '/edit/preview',
+        headers: [
+          { key: 'Cache-Control', value: 'no-store' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
         ],
       },
     ];

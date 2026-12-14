@@ -6,7 +6,7 @@
 import { currentOwner, getAuthSetup } from '@/lib/auth';
 import { listRevisions, loadEditorState } from '@/lib/content/editor';
 import { KIND_FIELDS } from '@/lib/images/kinds';
-import { signOut } from './actions';
+import { signOut } from '../actions';
 import { Editor } from './Editor';
 
 /** A save waits up to 30 seconds for the public pages to show it (lib/content/editor.ts). */

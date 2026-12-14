@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { EditorState, Issue, RevisionSummary } from '@/lib/content/editor';
 import { IMAGE_KINDS, MAX_UPLOAD_BYTES, type ImageKind } from '@/lib/images/kinds';
-import { awaitPublished, listHistory, loadEditorState, readRevision, restoreRevision, saveContent } from './actions';
+import { awaitPublished, listHistory, loadEditorState, readRevision, restoreRevision, saveContent } from '../actions';
 
 type Status =
   | { tone: 'ok' | 'error'; text: string }
