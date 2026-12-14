@@ -54,7 +54,8 @@ Moving between pages is a flight through space, so the document must not be repl
 - `lib/descent/engine.js` is plain three.js: the canvas, the camera flight between stations, the jump between pages, scroll, keys and the rail.
   `lib/descent/kit/` holds its parts (Moon, Earth, giant planets, sky, warp streaks, loader, texture formats).
 - `components/site/Scene.tsx` loads it once per document with a dynamic import in an effect.
-  It is never torn down; if it fails to start, the page falls back to a plain scrolling document (`html[data-noscene]`).
+  It is never torn down.
+  Without WebGL 2 or AVIF decoding the engine is not loaded and the page is a plain scrolling document (`html[data-noscene]`); if the engine throws while starting, the page reloads once into that same plain document.
 - React renders all content.
   The engine reads that markup and sets state on it (panel opacity and `inert`, the current tab), and fills two empty containers itself: `#rail` and `#magStrip`.
   It finds elements by id and class, so keep the ids and classes in `components/site/` in step with the engine and the stylesheet.

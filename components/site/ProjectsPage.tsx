@@ -10,7 +10,13 @@ import { Station } from './Station';
 /** Cards to a page: two rows of three fill the frame, so a category never needs its own scrolling. */
 const PER_PAGE = 6;
 const pad = (n: number) => String(n).padStart(2, '0');
-const hostOf = (url: string) => URL.parse(url)?.host.replace(/^www\./, '') ?? url;
+function hostOf(url: string) {
+  try {
+    return new URL(url).host.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
 
 /** One category: its heading, a pager when it has more than one page of cards, and the cards. */
 function Category({ name, projects, first, onOpen }: { name: string; projects: Project[]; first: boolean; onOpen: (project: Project) => void }) {

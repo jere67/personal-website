@@ -47,7 +47,7 @@ export function NowPlaying() {
     <p className="np">
       <i className={live ? 'tick' : 'tick off'} />
       {label}
-      {song && (url ? <a href={url} rel="noopener" target="_blank">{song}</a> : <span>{song}</span>)}
+      {song && <span>{url ? <a href={url} rel="noopener" target="_blank">{song}</a> : song}</span>}
     </p>
   );
 }

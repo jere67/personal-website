@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="Screenshot of Website" src="./public/personal_website.png">
+  <img alt="Screenshot of Website" src="./.github/screenshot.jpg">
 </p>
 
 <h1 align="center">

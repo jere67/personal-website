@@ -428,7 +428,7 @@ html[data-hold] .loadslot { opacity: 1; visibility: visible; }
 .tracks .a { grid-column: 3; align-self: start; margin-top: 0.4rem; font-size: 1.25rem; line-height: 1.2; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tracks .t:last-child { grid-row: 1 / 3; align-self: center; }
 .np { display: flex; align-items: center; margin-top: 2.4rem; color: var(--text-2); }
-.np :is(span, a) { margin-left: 1.6rem; text-transform: none; letter-spacing: 0.02em; }
+.np span { margin-left: 1.6rem; text-transform: none; letter-spacing: 0.02em; }
 .np a { color: var(--text); padding-bottom: 0.3rem; border-bottom: 1px solid var(--rule); transition: border-color 200ms var(--ease); }
 @media (hover: hover) { .np a:hover { border-color: var(--text-2); } }
 
@@ -675,8 +675,7 @@ html:not([data-layout='frame']) .pdlg-x { right: 2rem; top: 1rem; min-height: 4.
 
 /* Flow layout: remaining pieces */
 html:not([data-layout='frame']) .np { flex-wrap: wrap; row-gap: 0.6rem; }
-html:not([data-layout='frame']) .np :is(span, a) { margin-left: 0; }
-html:not([data-layout='frame']) .np span { flex-basis: 100%; }
+html:not([data-layout='frame']) .np span { margin-left: 0; flex-basis: 100%; }
 html:not([data-layout='frame']) .mag-bar { position: static; margin: 0 0 1.2rem; justify-content: flex-end; }
 html:not([data-layout='frame']) .mag-clip { touch-action: pan-y; }
 html:not([data-layout='frame']) .school > div { min-width: 0; }
@@ -690,6 +689,9 @@ html:not([data-layout='frame']) .pdlg-links { gap: 0.4rem 2.8rem; }
   html:not([data-layout='frame']) .mag-strip button { aspect-ratio: 4 / 3; min-height: 4.4rem; }
 }
 html:not([data-layout='frame']) .tabs a::before { content: ''; position: absolute; inset: 0 -0.8rem; }
+/* The last-played link is one line of small type; its tap area extends above and below it. */
+html:not([data-layout='frame']) .np a { position: relative; }
+html:not([data-layout='frame']) .np a::before { content: ''; position: absolute; inset: -1.3rem 0; }
 html:not([data-layout='frame']) .pcard .stack { white-space: normal; }
 html:not([data-layout='frame']) .tracks li { height: auto; min-height: 6.2rem; grid-template-rows: auto auto; align-content: center; }
 html:not([data-layout='frame']) .tracks :is(.t, .a) { white-space: normal; }

@@ -4,7 +4,8 @@
  * showing (data-route), whether the flight in will play (data-intro or data-settled), and which of the two
  * layouts applies (data-layout). The scene engine takes over these attributes once it has loaded.
  *
- * Kept as a string because it must run before React does. The intro key matches lib/descent/kit/core.js.
+ * Kept as a string because it must run before React does. The intro key matches lib/descent/kit/core.js, and
+ * the failure key components/site/Scene.tsx (a load that follows a failed start has no flight in to wait for).
  */
 export const PREPAINT = `(function () {
   var q = new URLSearchParams(location.search), h = document.documentElement;
@@ -13,9 +14,9 @@ export const PREPAINT = `(function () {
   var still = q.get('still') === '1';
   var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var deep = q.has('station') || route !== 'home';
-  var played = false;
-  try { played = sessionStorage.getItem('intro-played') === '1'; } catch (e) {}
-  var intro = !still && !reduced && route === 'home' && (q.get('intro') === '1' || (!played && !deep));
+  var played = false, failed = false;
+  try { played = sessionStorage.getItem('intro-played') === '1'; failed = !!sessionStorage.getItem('scene-failed'); } catch (e) {}
+  var intro = !still && !reduced && !failed && route === 'home' && (q.get('intro') === '1' || (!played && !deep));
   h.dataset.mode = q.get('mode') === 'zero' ? 'zero' : 'scroll';
   h.dataset.route = route;
   h.dataset.phase = 'loading';
