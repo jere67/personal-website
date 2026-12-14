@@ -92,13 +92,13 @@ async function readNewest(store: ContentStore): Promise<Revision | null> {
   }
 }
 
-/** The content every page renders. Read once per render (React cache), whoever asks. Throws, see above. */
-export const getContent = cache(async (): Promise<Content> => {
+/** The content every page renders, and the revision it comes from (null for the bundled copy). Throws, see above. */
+const readContent = cache(async (): Promise<{ content: Content; revision: string | null }> => {
   const store = getStore();
-  if (!store) return BUNDLED_CONTENT;
+  if (!store) return { content: BUNDLED_CONTENT, revision: null };
   await tagPage();
   const revision = await readNewest(store);
-  if (!revision) return BUNDLED_CONTENT;
+  if (!revision) return { content: BUNDLED_CONTENT, revision: null };
   const parsed = contentSchema.safeParse(revision.content);
   if (!parsed.success) {
     throw new Error(
@@ -107,8 +107,17 @@ export const getContent = cache(async (): Promise<Content> => {
         'Restore a revision that matches, or change the schema to accept it, then deploy again.',
     );
   }
-  return parsed.data;
+  return { content: parsed.data, revision: revision.id };
 });
+
+/** The content every page renders. Read once per render (React cache), whoever asks. Throws, see above. */
+export const getContent = async (): Promise<Content> => (await readContent()).content;
+
+/**
+ * The id of the revision the page is rendered from, or null for the bundled copy. The pages state it in a
+ * <meta name="content-revision"> tag, which is how the editor knows a saved revision is live (lib/content/publish.ts).
+ */
+export const getContentRevision = async (): Promise<string | null> => (await readContent()).revision;
 
 /**
  * Call after saving a revision (from a Route Handler or a Server Action). Marks every page rendered from the

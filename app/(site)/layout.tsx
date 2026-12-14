@@ -1,7 +1,14 @@
+import type { Metadata } from 'next';
 import { Scene } from '@/components/site/Scene';
 import { SiteHeader } from '@/components/site/SiteHeader';
 import { getContent } from '@/lib/content';
 import { PREPAINT } from '@/lib/prepaint';
+
+/** Shared by the four pages. Content-dependent, so it lives here rather than in the root layout (see there). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { site } = await getContent();
+  return { metadataBase: new URL(site.url), title: site.name, description: site.description };
+}
 
 /**
  * The frame around the four pages: the canvas the scene is drawn on, the top bar, the station rail, and the

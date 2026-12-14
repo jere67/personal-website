@@ -1,4 +1,11 @@
+import type { Metadata } from 'next';
 import { Arrow } from '@/components/site/Marks';
+import { getContent } from '@/lib/content';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { site } = await getContent();
+  return { metadataBase: new URL(site.url), title: site.name, description: site.description };
+}
 
 export default function NotFound() {
   return (

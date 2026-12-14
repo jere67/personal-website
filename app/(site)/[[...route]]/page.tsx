@@ -4,7 +4,7 @@ import { ExperiencePage } from '@/components/site/ExperiencePage';
 import { HomePage } from '@/components/site/HomePage';
 import { ProjectsPage } from '@/components/site/ProjectsPage';
 import { ROUTES, pathOf, titleOf, type Route } from '@/lib/assets';
-import { getContent } from '@/lib/content';
+import { getContent, getContentRevision } from '@/lib/content';
 
 // One document serves all four addresses (/, /about, /projects, /experience). Every page is in it, and the
 // stylesheet shows the one named by <html data-route>, so the scene can fly from page to page without the
@@ -20,8 +20,13 @@ export function generateStaticParams(): Params[] {
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const route = ((await params).route?.[0] ?? 'home') as Route;
-  const { site } = await getContent();
-  return { title: titleOf(route, site.name), alternates: { canonical: pathOf(route) } };
+  const [{ site }, revision] = await Promise.all([getContent(), getContentRevision()]);
+  return {
+    title: titleOf(route, site.name),
+    alternates: { canonical: pathOf(route) },
+    // Which saved revision this page shows; the editor waits for it after saving (lib/content/publish.ts).
+    other: revision ? { 'content-revision': revision } : undefined,
+  };
 }
 
 export default async function Page() {
