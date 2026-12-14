@@ -163,6 +163,7 @@ The live preview (`app/edit/preview/`):
 - It is owner only (it renders a refusal without a session), dynamic, `no-store` and `noindex`, and may be framed only by this origin (`frame-ancestors 'self'`; `/edit` itself has `frame-ancestors 'none'`).
 - The editor posts the draft with `postMessage` (at most every 120 ms while the owner types), and where to look; the preview answers what it rendered, where it is, and what does not fit.
   Each side accepts a message only from the other window and only from this origin (`acceptMessage` in `lib/editor/preview.ts`).
+  The frame can start before the editor's own page does (Safari often does), so it says `ready` when it starts and again when the editor, once it listens, says `hello`; either order ends with the draft sent.
 - It renders `SiteShell` and `SitePages` from the draft, with its own pre-paint script that puts the engine in preview mode, and it moves the engine with `__descent.navigate` and `goStation`, so its address never changes.
   Links inside it do nothing, and a draft that would break the pages (no photo, no role, not four categories, an unknown time zone) is not rendered: the last one that could be stays, with the reason.
 - "Without the 3D scene" reloads it as the plain page (`?plain=1`, `html[data-noscene]`); the scene is paused while the preview cannot be seen.
