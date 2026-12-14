@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { after, before, beforeEach, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
-import { createPostgresStore, StaleBaseError, UnknownRevisionError, type ContentStore } from '../lib/content/store.ts';
+import { createPostgresStore, MissingTableError, StaleBaseError, UnknownRevisionError, type ContentStore } from '../lib/content/store.ts';
 
 let db: PGlite;
 let server: PGLiteSocketServer;
@@ -95,4 +95,14 @@ test('restore saves an old document again as a new revision', async () => {
 
   await assert.rejects(store.restore({ id: second.id, base: second.id }), StaleBaseError);
   await assert.rejects(store.restore({ id: '999', base: restored.id }), UnknownRevisionError);
+});
+
+test('a database without the content table says so', async () => {
+  await db.exec('alter table content_revisions rename to content_revisions_aside');
+  try {
+    await assert.rejects(store.latest(), MissingTableError);
+    await assert.rejects(store.save({ content: doc(1), base: null }), MissingTableError);
+  } finally {
+    await db.exec('alter table content_revisions_aside rename to content_revisions');
+  }
 });

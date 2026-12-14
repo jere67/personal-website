@@ -56,6 +56,14 @@ export class StaleBaseError extends Error {
   }
 }
 
+/** The database has no content table: `npm run db:setup` has not been run against it. */
+export class MissingTableError extends Error {
+  constructor() {
+    super('The content database has no content_revisions table. Run `npm run db:setup` with this DATABASE_URL to create it.');
+    this.name = 'MissingTableError';
+  }
+}
+
 /** A revision id named in a call does not exist. */
 export class UnknownRevisionError extends Error {
   constructor(id: string) {
@@ -67,6 +75,7 @@ export class UnknownRevisionError extends Error {
 // Postgres error codes (SQLSTATE).
 const UNIQUE_VIOLATION = '23505';
 const FOREIGN_KEY_VIOLATION = '23503';
+const UNDEFINED_TABLE = '42P01';
 
 const isId = (id: string) => /^[1-9]\d{0,18}$/.test(id);
 const codeOf = (error: unknown) => (error as { code?: unknown } | null)?.code;
@@ -91,9 +100,9 @@ export function createPostgresStore(connectionString: string): ContentStore {
     connectionString,
     // Pages are built by several workers at once, each with its own pool; a few connections each is plenty.
     max: 3,
-    // Fail fast when the database cannot be reached, so a build or a page regeneration falls back to the bundled
-    // content within seconds instead of hanging.
-    connectionTimeoutMillis: 5_000,
+    // Bounded, so an unreachable database fails a read instead of hanging it. Ten seconds leaves room for a
+    // suspended Neon compute to wake on the first attempt; callers retry on top of this (lib/content/index.ts).
+    connectionTimeoutMillis: 10_000,
     query_timeout: 10_000,
     idleTimeoutMillis: 10_000,
     // Idle connections must not keep a build worker or a script alive.
@@ -103,10 +112,19 @@ export function createPostgresStore(connectionString: string): ContentStore {
   // process. The next query opens a fresh connection.
   pool.on('error', (error) => console.error('Content store: an idle database connection failed.', error));
 
+  async function query(sql: string, params: unknown[] = []): Promise<Row[]> {
+    try {
+      return (await pool.query<Row>(sql, params)).rows;
+    } catch (error) {
+      if (codeOf(error) === UNDEFINED_TABLE) throw new MissingTableError();
+      throw error;
+    }
+  }
+
   async function insert(sql: string, params: unknown[], base: string | null): Promise<Row[]> {
     if (base !== null && !isId(base)) throw new UnknownRevisionError(base);
     try {
-      return (await pool.query<Row>(sql, params)).rows;
+      return await query(sql, params);
     } catch (error) {
       // The unique parent (or the single-root index) refused a second child: the base is not the newest anymore.
       if (codeOf(error) === UNIQUE_VIOLATION) throw new StaleBaseError(base);
@@ -117,19 +135,19 @@ export function createPostgresStore(connectionString: string): ContentStore {
 
   return {
     async latest() {
-      const { rows } = await pool.query<Row>(`select ${SUMMARY}, content from content_revisions order by id desc limit 1`);
+      const rows = await query(`select ${SUMMARY}, content from content_revisions order by id desc limit 1`);
       return rows[0] ? revisionOf(rows[0]) : null;
     },
 
     async get(id) {
       if (!isId(id)) return null;
-      const { rows } = await pool.query<Row>(`select ${SUMMARY}, content from content_revisions where id = $1`, [id]);
+      const rows = await query(`select ${SUMMARY}, content from content_revisions where id = $1`, [id]);
       return rows[0] ? revisionOf(rows[0]) : null;
     },
 
     async history({ limit = 50, before } = {}) {
       if (before !== undefined && !isId(before)) return [];
-      const { rows } = await pool.query<Row>(
+      const rows = await query(
         `select ${SUMMARY} from content_revisions where ($1::bigint is null or id < $1) order by id desc limit $2`,
         [before ?? null, Math.max(1, Math.min(500, Math.floor(limit)))],
       );
