@@ -5,8 +5,9 @@
 // save rules (lib/content/limits.ts). Restoring checks the schema only: the revision was accepted when it was saved,
 // and save rules tightened since must not trap the owner on a broken newest revision.
 //
-// After a save or a restore, the public pages are regenerated and the call waits until they show it
-// (lib/content/publish.ts).
+// A save or a restore marks the public pages stale (revalidateContent). Next.js applies that only once the Server
+// Action that called it has finished, so the wait for the pages to show the new revision (awaitPublished, see
+// lib/content/publish.ts) is a second call, which the editor makes as soon as the save returns.
 import 'server-only';
 import { BUNDLED_CONTENT } from '@/data/content';
 import { ROUTES, pathOf } from '@/lib/assets';
@@ -39,9 +40,8 @@ export type Failure =
   | { ok: false; error: 'no-database'; message: string }
   | { ok: false; error: 'database'; message: string };
 
-export type Published =
-  | { ok: true; revision: RevisionSummary; published: true }
-  | { ok: true; revision: RevisionSummary; published: false; pending: string[] };
+export type Saved = { ok: true; revision: RevisionSummary };
+export type Publication = { ok: true; published: true } | { ok: true; published: false; pending: string[] };
 
 /** How long a save waits for the public pages to show it. A regeneration normally takes a second or two. */
 const PUBLISH_TIMEOUT_MS = 30_000;
@@ -72,6 +72,15 @@ const schemaIssues = (content: unknown): Issue[] => {
   return result.success ? [] : result.error.issues.map((i) => ({ path: issuePath(i.path), message: i.message }));
 };
 
+/**
+ * A stored document as text. Postgres's jsonb does not keep key order, so a document that passes the schema is
+ * written in the schema's order (which zod's output follows); one that does not is shown as stored.
+ */
+function documentText(content: unknown) {
+  const parsed = contentSchema.safeParse(content);
+  return toJson(parsed.success ? parsed.data : content);
+}
+
 /** The newest revision as editable text, read uncached; the bundled copy when nothing is saved yet. */
 export async function loadEditorState(): Promise<EditorState> {
   const store = getStore();
@@ -80,7 +89,7 @@ export async function loadEditorState(): Promise<EditorState> {
     const newest = await store.latest();
     if (!newest) return { database: 'ok', base: null, revision: null, json: toJson(BUNDLED_CONTENT), issues: [] };
     const { content, ...revision } = newest;
-    return { database: 'ok', base: newest.id, revision, json: toJson(content), issues: schemaIssues(content) };
+    return { database: 'ok', base: newest.id, revision, json: documentText(content), issues: schemaIssues(content) };
   } catch (error) {
     console.error('Editor: reading the newest revision failed.', error);
     return { database: 'error', message: describe(error) };
@@ -93,23 +102,31 @@ function cleanNote(note: unknown) {
 }
 const isBase = (base: unknown): base is string | null => base === null || (typeof base === 'string' && /^\d{1,19}$/.test(base));
 
-async function publish(origin: string, revision: RevisionSummary): Promise<Published> {
+/** Saved: mark the pages stale. Next.js applies it when the calling Server Action finishes. */
+function saved(revision: RevisionSummary): Saved {
   revalidateContent();
+  return { ok: true, revision };
+}
+
+/**
+ * Waits until every public page shows revision `id` (or a newer one). Call it in a request after the one that
+ * saved: the pages are marked stale only when that one has finished.
+ */
+export async function awaitPublished(id: unknown, origin: string): Promise<Publication | Extract<Failure, { error: 'not-found' }>> {
+  if (typeof id !== 'string' || !/^\d{1,19}$/.test(id)) return { ok: false, error: 'not-found', message: `There is no revision ${String(id)}.` };
   const { published, pending } = await waitForRevision({
     origin,
     paths: ROUTES.map(pathOf),
-    revision: revision.id,
+    revision: id,
     fetcher: fetch,
     timeout: PUBLISH_TIMEOUT_MS,
   });
-  if (!published) console.warn(`Editor: revision ${revision.id} is saved, but ${pending.join(', ')} did not show it in time.`);
-  return published ? { ok: true, revision, published } : { ok: true, revision, published, pending };
+  if (published) return { ok: true, published };
+  console.warn(`Editor: revision ${id} is saved, but ${pending.join(', ')} did not show it within ${PUBLISH_TIMEOUT_MS / 1000} s.`);
+  return { ok: true, published, pending };
 }
 
-export async function saveDocument(
-  input: { json: unknown; base: unknown; note: unknown },
-  origin: string,
-): Promise<Published | Failure> {
+export async function saveDocument(input: { json: unknown; base: unknown; note: unknown }): Promise<Saved | Failure> {
   const store = getStore();
   if (!store) return NO_DATABASE;
   if (typeof input.json !== 'string' || !isBase(input.base)) {
@@ -121,23 +138,23 @@ export async function saveDocument(
   } catch (error) {
     return { ok: false, error: 'invalid', issues: [{ path: '', message: `Not valid JSON: ${describe(error)}` }] };
   }
-  const parsed = contentSchema.safeParse(document);
-  if (!parsed.success) return { ok: false, error: 'invalid', issues: schemaIssues(document) };
+  // The schema and the save rules together, so every problem is listed at once.
   const issues = saveIssues(
-    parsed.data,
+    document,
     saveRulesOf({ BLOB_STORE_ID: process.env.BLOB_STORE_ID, BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN, VERCEL: process.env.VERCEL }),
   );
   if (issues.length) return { ok: false, error: 'invalid', issues };
+  const parsed = contentSchema.parse(document);
 
   let revision: RevisionSummary;
   try {
-    revision = await store.save({ content: parsed.data, base: input.base, note: cleanNote(input.note) });
+    revision = await store.save({ content: parsed, base: input.base, note: cleanNote(input.note) });
   } catch (error) {
     if (error instanceof StaleBaseError) return CONFLICT;
     if (error instanceof UnknownRevisionError) return CONFLICT;
     return databaseFailure(error);
   }
-  return publish(origin, revision);
+  return saved(revision);
 }
 
 export async function listRevisions(before: unknown): Promise<{ ok: true; items: RevisionSummary[]; next: string | null } | Failure> {
@@ -160,13 +177,13 @@ export async function readRevision(id: unknown): Promise<{ ok: true; revision: R
     const found = typeof id === 'string' ? await store.get(id) : null;
     if (!found) return { ok: false, error: 'not-found', message: `There is no revision ${String(id)}.` };
     const { content, ...revision } = found;
-    return { ok: true, revision, json: toJson(content), issues: schemaIssues(content) };
+    return { ok: true, revision, json: documentText(content), issues: schemaIssues(content) };
   } catch (error) {
     return databaseFailure(error);
   }
 }
 
-export async function restoreDocument(input: { id: unknown; base: unknown }, origin: string): Promise<Published | Failure> {
+export async function restoreDocument(input: { id: unknown; base: unknown }): Promise<Saved | Failure> {
   const store = getStore();
   if (!store) return NO_DATABASE;
   if (typeof input.id !== 'string' || !isBase(input.base)) {
@@ -185,5 +202,5 @@ export async function restoreDocument(input: { id: unknown; base: unknown }, ori
     if (error instanceof UnknownRevisionError) return { ok: false, error: 'not-found', message: describe(error) };
     return databaseFailure(error);
   }
-  return publish(origin, revision);
+  return saved(revision);
 }

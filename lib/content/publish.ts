@@ -5,6 +5,8 @@
 // visitors, the owner's own first look after saving would show the old content. So the editor makes those
 // requests itself, right after saving, and waits until every page reports the new revision before it says
 // "published". Each page names the revision it was rendered from in a <meta name="content-revision"> tag.
+// The wait is a call of its own, after the save's: Next.js applies revalidateTag only once the Server Action (or
+// Route Handler) that called it has finished, so a wait inside the saving action would see the pages unchanged.
 //
 // This keeps the guarantee that visitors never get an error or the bundled content: the pages are only ever
 // regenerated in the background, and when a regeneration fails (the database cannot be read), Next.js keeps

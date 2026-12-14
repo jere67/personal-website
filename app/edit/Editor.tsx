@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { EditorState, Issue, RevisionSummary } from '@/lib/content/editor';
 import { IMAGE_KINDS, MAX_UPLOAD_BYTES, type ImageKind } from '@/lib/images/kinds';
-import { listHistory, loadEditorState, readRevision, restoreRevision, saveContent } from './actions';
+import { awaitPublished, listHistory, loadEditorState, readRevision, restoreRevision, saveContent } from './actions';
 
 type Status =
   | { tone: 'ok' | 'error'; text: string }
@@ -17,8 +17,10 @@ type Result = Awaited<ReturnType<typeof saveContent>>;
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 
-function describeSaved(result: Extract<Result, { ok: true }>, verb: string): Status {
-  const id = result.revision.id;
+/** The status line once the public pages have (or have not) picked up a saved revision. */
+async function publication(id: string, verb: string): Promise<Status> {
+  const result = await awaitPublished(id);
+  if (!result.ok) return { tone: result.error === 'denied' ? 'denied' : 'error', text: `${verb} revision ${id}. ${result.message}` };
   return result.published
     ? { tone: 'ok', text: `${verb} revision ${id}. The public pages show it now.` }
     : {
@@ -55,7 +57,7 @@ export function Editor({
 
   const base = state.database === 'ok' ? state.base : null;
 
-  /** Turns any refusal or failure into a status line; true when the result was a success. */
+  /** Turns a refusal or failure into a status line, and the issues list when there are issues. */
   function handleFailure(result: Exclude<Result, { ok: true }>) {
     setIssues([]);
     switch (result.error) {
@@ -68,6 +70,8 @@ export function Editor({
         break;
       case 'conflict':
         setStatus({ tone: 'conflict', text: result.message });
+        // Show the revision that got in first.
+        void listHistory(null).then((listed) => listed.ok && setHistory({ items: listed.items, next: listed.next }));
         break;
       default:
         setStatus({ tone: 'error', text: result.message });
@@ -90,16 +94,17 @@ export function Editor({
   async function save(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
-    setStatus({ tone: 'ok', text: 'Saving, then waiting for the public pages to show it…' });
+    setStatus({ tone: 'ok', text: 'Saving…' });
     try {
       const result = await saveContent({ json, base, note });
       if (!result.ok) return handleFailure(result);
       setIssues([]);
       setNote('');
-      setStatus(describeSaved(result, 'Saved'));
       setState((s) => (s.database === 'ok' ? { ...s, base: result.revision.id, revision: result.revision, issues: [] } : s));
-      const listed = await listHistory(null);
+      setStatus({ tone: 'ok', text: `Saved revision ${result.revision.id}. Waiting for the public pages to show it…` });
+      const [listed, published] = await Promise.all([listHistory(null), publication(result.revision.id, 'Saved')]);
       if (listed.ok) setHistory({ items: listed.items, next: listed.next });
+      setStatus(published);
     } finally {
       setBusy(false);
     }
@@ -123,7 +128,8 @@ export function Editor({
       const result = await restoreRevision({ id: revision.id, base });
       if (!result.ok) return handleFailure(result);
       await refresh();
-      setStatus(describeSaved(result, `Restored revision ${revision.id} as`));
+      setStatus({ tone: 'ok', text: `Restored revision ${revision.id} as revision ${result.revision.id}. Waiting for the public pages to show it…` });
+      setStatus(await publication(result.revision.id, `Restored revision ${revision.id} as`));
     } finally {
       setBusy(false);
     }

@@ -29,7 +29,7 @@ export async function loadEditorState() {
 }
 
 export async function saveContent(input: { json: string; base: string | null; note: string }) {
-  return guarded((origin) => editor.saveDocument(input, origin));
+  return guarded(() => editor.saveDocument(input));
 }
 
 export async function listHistory(before: string | null) {
@@ -41,7 +41,15 @@ export async function readRevision(id: string) {
 }
 
 export async function restoreRevision(input: { id: string; base: string | null }) {
-  return guarded((origin) => editor.restoreDocument(input, origin));
+  return guarded(() => editor.restoreDocument(input));
+}
+
+/**
+ * Waits until the public pages show revision `id`. A separate call from the save on purpose: Next.js marks the
+ * pages stale only after the saving action has finished (see lib/content/editor.ts).
+ */
+export async function awaitPublished(id: string) {
+  return guarded((origin) => editor.awaitPublished(id, origin));
 }
 
 /** Ends the session. Needs no session itself: it only deletes this browser's own cookie. */
