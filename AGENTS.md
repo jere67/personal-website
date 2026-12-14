@@ -94,19 +94,22 @@ All content is one JSON document, in the shape of `lib/content/schema.ts` (zod):
 It is stored whole, as revisions, and the pages render only a document that has passed the schema.
 
 - `data/content.ts` is the bundled copy.
-  The site shows it when no database is configured, and when the database is empty, cannot be read, or holds a newest revision that fails the schema (the reason is logged).
+  The site shows it only when no database is configured, or when the database is reachable and holds no revision yet.
+  It is never a fallback for a failure, because showing it would silently replace what the owner has saved.
   `npm run check` validates it before every build, so a mistake there fails the build, not a page.
   Once a database holds revisions, edits to this file no longer show on a site that uses that database.
 - `lib/content/index.ts` (server only) exports `getContent()`, which every page, layout and `generateMetadata` reads; server components pass the parts down as props, and client components import only types from the schema.
-  It reads the newest revision through `unstable_cache` under the tag `content`, with no expiry, so the four pages stay static (●) and carry that tag.
-  The cache key includes `CONTENT_BUILD`, a value fixed per build in `next.config.js`, so a build always reads the database afresh rather than reusing an earlier build's read.
+  It reads the newest revision uncached, retrying for up to 25 seconds (enough for a suspended Neon compute to wake), and tags the page `content` through a cached constant, so the four pages stay static (●).
   `revalidateContent()` calls `revalidateTag('content', 'max')`: each page is regenerated on its next request, which is itself served the previous page.
-  If the database cannot be read during that regeneration, Next.js keeps the previously cached revision, so an outage after a save does not bring back the bundled content.
+  When a database is configured and the read fails, the table is missing, or the newest revision fails the schema, `getContent()` throws with the reason and what to do:
+  - during `next build`, the build fails and the host keeps serving the previous deployment;
+  - on a running server, the regeneration fails, Next.js keeps serving the page it has, and the first request at least 30 seconds later tries again (Next.js delays retries after a failed regeneration).
   Nothing under `app/(site)` may read cookies, headers or a session, which would make the pages render per request.
 - `lib/content/store.ts` keeps the revisions in Postgres (table `content_revisions`, created by `db/schema.sql`).
   Every revision names the one it was based on; that column is unique and only one revision may have none, so history is one line.
   A save based on a revision that is no longer the newest fails with `StaleBaseError`, and restoring saves an old document again as a new revision.
   The store does not validate documents: callers validate before saving and after reading.
+  A database without the table raises `MissingTableError`, which points at `npm run db:setup`.
 - Images in the document are full site paths (`/space/v1/img/...`) or absolute `https://` URLs, never bare file names, each with the intrinsic size where the markup states one.
 - The four project categories are fixed in number (one station each over Jupiter); projects live inside their category, so renaming a category cannot strand a project.
 - A skill's icon is either `{ tile }`, its index in the sprite, or `{ src }`, an image drawn in a tile of the same size.
@@ -156,6 +159,7 @@ The site is built to stay inside Vercel's free plan.
   Without it (or with it empty) the site renders the bundled content and needs no database at all.
   In production it is Neon's pooled connection string; TLS comes from the string itself, and `sslmode=verify-full` avoids node-postgres's warning about `require`.
   It must be set for builds as well as at runtime, since the pages are rendered at build time.
+  With it set, the database must be reachable and set up (`npm run db:setup`) when the site builds, or the build fails rather than publishing the bundled content.
   Locally, run `npm run db:dev` and use `postgresql://postgres:postgres@127.0.0.1:54320/postgres`.
   `npm run db:setup` and `db:seed` read it from the environment or from `.env.local`, like `next dev`.
 - Both widgets read public endpoints and need no variables.
