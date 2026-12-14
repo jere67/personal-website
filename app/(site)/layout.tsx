@@ -1,0 +1,27 @@
+import { Scene } from '@/components/site/Scene';
+import { SiteHeader } from '@/components/site/SiteHeader';
+import { PREPAINT } from '@/lib/prepaint';
+
+/**
+ * The frame around the four pages: the canvas the scene is drawn on, the top bar, the station rail, and the
+ * loading readout. The scene engine (lib/descent/engine.js) finds these by id.
+ */
+export default function SiteLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: PREPAINT }} />
+      <div id="stage" />
+      <SiteHeader />
+      {children}
+      {/* Filled by the scene engine: one link per station of the page on show. */}
+      <nav className="rail" id="rail" aria-label="Sections" />
+      <div className="cue" id="cue" aria-hidden="true"><i /></div>
+      {/* Shown only while the flight in is running. */}
+      <div className="loadslot" id="loadslot">
+        <p className="pct" role="status"><span className="sr">Loading </span><span id="pct">0%</span></p>
+        <button type="button" className="skip" id="skip" hidden>Skip</button>
+      </div>
+      <Scene />
+    </>
+  );
+}

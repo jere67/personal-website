@@ -4,13 +4,15 @@ const nextConfig = {
   turbopack: {
     root: __dirname,
   },
-  images: {
-    remotePatterns: [
+  async headers() {
+    return [
       {
-        protocol: "https",
-        hostname: "api.microlink.io",
+        // Textures and images live under a versioned folder and never change in place, so a returning visitor
+        // does not ask for them again. A changed file goes under a new version folder (see lib/assets.ts).
+        source: '/space/v:version/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
-    ],
+    ];
   },
 };
 
