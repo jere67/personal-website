@@ -150,6 +150,7 @@ Saving (`lib/content/editor.ts`, `app/edit/actions.ts`):
 - A save sends the document as JSON text with its `base` (the revision it was loaded from).
   It is checked against the content schema and the save rules (`lib/content/limits.ts`) together, every problem listed by path, before anything is stored.
   A save whose base is no longer the newest is refused as a conflict and stores nothing.
+- The document travels as a Server Action argument, which Next.js caps at 1 MB by default (`serverActions.bodySizeLimit`); it is about 52 KB today.
 - The save rules apply only when saving, never when reading, so tightening them cannot make a stored revision unreadable.
   Today there is one: an image must be a site path or a file in the site's Blob store (host `<store id>.public.blob.vercel-storage.com`, from `BLOB_STORE_ID` or else the store id in `BLOB_READ_WRITE_TOKEN`); `/uploads/...` only where local uploads are stored.
   Capacity limits (how many roles fit, how long a text may be) belong there too.
