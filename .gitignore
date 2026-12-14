@@ -34,3 +34,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local content database (npm run db:dev)
+/.pglite/
+
+# impeccable design hook cache
+/.impeccable/hook.cache.json
+
+# images uploaded in local development without a Blob token (lib/images/storage.ts)
+/.uploads/

@@ -1,9 +1,8 @@
 import type { ComponentPropsWithoutRef } from 'react';
-import { IMG } from '@/lib/assets';
 
 type Props = Omit<ComponentPropsWithoutRef<'img'>, 'src' | 'alt'> & {
-  /** Path under the site's image folder, for example "logos/coinbase.webp". */
-  file: string;
+  /** A path on this site ("/space/v1/img/...") or an absolute https URL, as the content stores it. */
+  src: string;
   /** Decorative images take an empty string. */
   alt: string;
   /**
@@ -19,13 +18,13 @@ type Props = Omit<ComponentPropsWithoutRef<'img'>, 'src' | 'alt'> & {
  * they are instead of through next/image: Vercel's optimizer has a monthly quota of transformations on the free
  * plan and would add nothing here.
  */
-export function Img({ file, alt, deferred = false, ...rest }: Props) {
-  const source = deferred ? { 'data-src': IMG + file } : { src: IMG + file, loading: rest.loading ?? ('lazy' as const) };
+export function Img({ src, alt, deferred = false, ...rest }: Props) {
+  const source = deferred ? { 'data-src': src } : { src, loading: rest.loading ?? ('lazy' as const) };
   // eslint-disable-next-line @next/next/no-img-element -- see the note above
   return <img alt={alt} decoding="async" {...rest} {...source} />;
 }
 
 /** A small square logo tile. */
-export function Logo({ name, large = false, deferred = false }: { name: string; large?: boolean; deferred?: boolean }) {
-  return <Img className={large ? 'logo lg' : 'logo'} file={`logos/${name}.webp`} alt="" width={112} height={112} deferred={deferred} />;
+export function Logo({ src, large = false, deferred = false }: { src: string; large?: boolean; deferred?: boolean }) {
+  return <Img className={large ? 'logo lg' : 'logo'} src={src} alt="" width={112} height={112} deferred={deferred} />;
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { Role } from '@/data/content';
+import type { Role } from '@/lib/content/schema';
 import { Logo } from './Img';
 import { Brackets } from './Marks';
 import { DateCell, RoleCell, RolesHead } from './RoleCells';
@@ -13,7 +13,7 @@ function RoleDetail({ role }: { role: Role }) {
       <h2 className="sr">Selected role</h2>
       <div className="role-detail plate" id="roleDetail" aria-live="polite">
         <div className="rd-head">
-          <Logo name={role.logo} large />
+          <Logo src={role.logo} large />
           <div>
             <h3>{role.org}</h3>
             <p className="rd-role">{[role.role, role.team].filter(Boolean).join(', ')}</p>
@@ -33,7 +33,9 @@ function RoleDetail({ role }: { role: Role }) {
  * and a tap would seem to do nothing.
  */
 export function Roles({ roles }: { roles: Role[] }) {
-  const [chosen, setChosen] = useState(0);
+  const [picked, setChosen] = useState(0);
+  // Kept within the rows there are (the editor's live preview can take roles away).
+  const chosen = Math.min(picked, roles.length - 1);
   const flow = useLayout() === 'flow';
   const detail = <RoleDetail role={roles[chosen]} />;
 
@@ -45,11 +47,11 @@ export function Roles({ roles }: { roles: Role[] }) {
           <tbody role="rowgroup">
             {roles.flatMap((role, i) => [
               // The button inside the row covers the keyboard; the row itself is a larger target for a pointer.
-              <tr key={role.org} role="row" onClick={() => setChosen(i)}>
+              <tr key={i} role="row" onClick={() => setChosen(i)}>
                 <DateCell role={role} />
                 <th scope="row" role="rowheader">
                   <button type="button" className="org" aria-pressed={i === chosen} aria-controls="roleDetail">
-                    <Logo name={role.logo} /><span>{role.org}</span>
+                    <Logo src={role.logo} /><span>{role.org}</span>
                   </button>
                 </th>
                 <RoleCell role={role} />

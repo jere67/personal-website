@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { Project } from '@/data/content';
-import { IMG } from '@/lib/assets';
+import type { Project, ProjectCategory } from '@/lib/content/schema';
 import { Img } from './Img';
 import { Arrow, ArrowOut, Brackets } from './Marks';
 import { Station } from './Station';
@@ -19,10 +18,12 @@ function hostOf(url: string) {
 }
 
 /** One category: its heading, a pager when it has more than one page of cards, and the cards. */
-function Category({ name, projects, first, onOpen }: { name: string; projects: Project[]; first: boolean; onOpen: (project: Project) => void }) {
-  const [page, setPage] = useState(0);
+function Category({ name, projects, first, onOpen }: { name: string; projects: Project[]; first: boolean; onOpen: (index: number) => void }) {
+  const [turned, setPage] = useState(0);
   const grid = useRef<HTMLUListElement>(null);
   const pages = Math.ceil(projects.length / PER_PAGE);
+  // The page turned to, kept within the pages there are (the editor's live preview can take projects away).
+  const page = Math.min(turned, Math.max(0, pages - 1));
 
   function turn(step: number) {
     setPage((page + step + pages) % pages);
@@ -50,10 +51,10 @@ function Category({ name, projects, first, onOpen }: { name: string; projects: P
       {/* Every card is in the document; the ones on other pages are hidden, and a hidden lazy image is not fetched. */}
       <ul className="pgrid" ref={grid}>
         {projects.map((project, i) => (
-          <li key={project.title} hidden={Math.floor(i / PER_PAGE) !== page}>
-            <button type="button" className="pcard plate" onClick={() => onOpen(project)}>
+          <li key={i} hidden={Math.floor(i / PER_PAGE) !== page}>
+            <button type="button" className="pcard plate" onClick={() => onOpen(i)}>
               <span className="shot">
-                <Img file={`projects/${project.img}.webp`} alt="" fetchPriority={first ? undefined : 'low'} />
+                <Img src={project.image.thumb} alt="" fetchPriority={first ? undefined : 'low'} />
               </span>
               <span className="pc-t">{project.title}</span>
               <span className="stack">{project.tech.slice(0, 3).join(' / ')}</span>
@@ -97,25 +98,38 @@ async function closeDialog(dialog: HTMLDialogElement) {
   dialog.close();
 }
 
-/** The project detail, in a modal dialog. `shown` is a fresh object for every opening, so the same card can open twice. */
-function ProjectDialog({ shown }: { shown: { project: Project } | null }) {
+/**
+ * Which project the dialog shows, by its place: a fresh object for every opening, so the same card can open twice.
+ * The project itself is looked up on every render, so the dialog follows the content (the editor's live preview
+ * changes it while the dialog is open).
+ */
+type Shown = { category: number; index: number };
+
+/** The project detail, in a modal dialog. */
+function ProjectDialog({ shown, categories }: { shown: Shown | null; categories: ProjectCategory[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   // The card's thumbnail is already cached, so it shows at once; the large image replaces it once decoded.
   const [sharp, setSharp] = useState<string | null>(null);
-  const project = shown?.project;
+  const category = shown ? categories[shown.category] : undefined;
+  const project = shown ? category?.items[shown.index] : undefined;
+  const large = project?.image.large;
 
   useEffect(() => {
     if (!shown) return;
     if (!dialog.current?.open) dialog.current?.showModal();
-    const { img } = shown.project;
-    const large = new Image();
-    large.decoding = 'async';
-    large.src = `${IMG}projects/${img}-lg.webp`;
-    let current = true;
-    large.decode().then(() => { if (current) setSharp(img); }, () => {}); // on failure the thumbnail stays
-    return () => { current = false; };
   }, [shown]);
+
+  useEffect(() => {
+    if (!large) return;
+    const src = large;
+    const image = new Image();
+    image.decoding = 'async';
+    image.src = src;
+    let current = true;
+    image.decode().then(() => { if (current) setSharp(src); }, () => {}); // on failure the thumbnail stays
+    return () => { current = false; };
+  }, [large]);
 
   useEffect(() => {
     const dlg = dialog.current;
@@ -159,12 +173,12 @@ function ProjectDialog({ shown }: { shown: { project: Project } | null }) {
         <button type="button" className="pdlg-x" onClick={() => dialog.current && closeDialog(dialog.current)}>Close</button>
         <figure className="pdlg-shot">
           {project && (
-            <Img file={`projects/${project.img}${sharp === project.img ? '-lg' : ''}.webp`} alt="" width={project.w} height={project.h} loading="eager" />
+            <Img src={sharp === project.image.large ? project.image.large : project.image.thumb} alt="" width={project.image.w} height={project.image.h} loading="eager" />
           )}
         </figure>
         <div className="pdlg-body" data-own-scroll ref={body}>
           <h2 id="pdlg-t">{project?.title}</h2>
-          <p className="lab">{project?.category}</p>
+          <p className="lab">{category?.name}</p>
           <p className="pdlg-text">{project?.body || project?.summary}</p>
           <p className="stack">{project?.tech.join(' / ')}</p>
           <p className="pdlg-links">
@@ -180,17 +194,19 @@ function ProjectDialog({ shown }: { shown: { project: Project } | null }) {
 }
 
 /** Projects: one station per category, over Jupiter. */
-export function ProjectsPage({ categories, projects }: { categories: string[]; projects: Project[] }) {
-  const [shown, setShown] = useState<{ project: Project } | null>(null);
+export function ProjectsPage({ title, categories }: { title: string; categories: ProjectCategory[] }) {
+  const [shown, setShown] = useState<Shown | null>(null);
   return (
-    <main id="projects" data-page="projects">
-      {categories.map((name, k) => (
-        <Station key={name} id={`projects-${k}`} label={name} side="left grid">
+    <main id="projects" data-page="projects" data-title={title}>
+      {categories.map(({ name, items }, k) => (
+        // Keyed by place, not name: there are always four, and a renamed category keeps its station's nodes, which
+        // the scene engine holds on to.
+        <Station key={k} id={`projects-${k}`} label={name} side="left grid">
           {k === 0 && <h1 className="pt">Projects</h1>}
-          <Category name={name} projects={projects.filter((p) => p.category === name)} first={k === 0} onOpen={(project) => setShown({ project })} />
+          <Category name={name} projects={items} first={k === 0} onOpen={(index) => setShown({ category: k, index })} />
         </Station>
       ))}
-      <ProjectDialog shown={shown} />
+      <ProjectDialog shown={shown} categories={categories} />
     </main>
   );
 }

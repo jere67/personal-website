@@ -2,21 +2,36 @@
   "name": "personal-website",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run check && next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "check": "node scripts/check-content.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "db:dev": "pglite-server --db=.pglite --port=54320 --max-connections=16",
+    "db:setup": "node --env-file-if-exists=.env.local scripts/db-setup.ts",
+    "db:seed": "node --env-file-if-exists=.env.local scripts/db-seed.ts"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
+    "@vercel/blob": "^2.9.0",
+    "jose": "^6.3.1",
     "next": "^16.5.1",
+    "pg": "^8.23.1",
     "react": "~19.2.9",
     "react-dom": "~19.2.9",
-    "three": "^0.187.0"
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-socket": "^0.3.3",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/react": "~19.2",
     "@types/react-dom": "~19.2",
     "@types/three": "^0.187.0",
@@ -26,5 +41,10 @@
   },
   "engines": {
     "node": "26.x"
+  },
+  "overrides": {
+    "@vercel/cli-config": {
+      "zod": "$zod"
+    }
   }
 }

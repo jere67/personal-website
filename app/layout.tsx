@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { Analytics } from '@vercel/analytics/next';
-import { SITE } from '@/data/content';
 import './globals.css';
 
 // Clash Display and Switzer: Fontshare free licence. B612 Mono: SIL Open Font License.
@@ -21,12 +20,9 @@ const body = localFont({
 });
 const mono = localFont({ variable: '--font-mono', src: './fonts/b612-mono-400.woff2', weight: '400', style: 'normal' });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE.url),
-  title: SITE.name,
-  description: SITE.description,
-  icons: { icon: '/icon.png' },
-};
+// Content-dependent metadata (title, description, metadataBase) comes from the (site) layout and the 404 page, so the
+// editor (/edit) does not read the content to render: it must work when the content cannot be read.
+export const metadata: Metadata = { icons: { icon: '/icon.png' } };
 
 export const viewport: Viewport = { themeColor: '#05070a', colorScheme: 'dark' };
 

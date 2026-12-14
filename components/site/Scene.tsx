@@ -35,6 +35,10 @@ async function decodesAvif() {
 /** The page falls back to its plain flowing layout when the scene cannot run (see globals.css, data-noscene). */
 function showWithoutScene(reason: unknown) {
   console.error('The 3D scene could not start; showing the page without it.', reason);
+  showPlain();
+}
+
+function showPlain() {
   const html = document.documentElement;
   html.dataset.noscene = '1';
   html.dataset.layout = 'flow';
@@ -46,6 +50,11 @@ function showWithoutScene(reason: unknown) {
 }
 
 async function start() {
+  // Asked for before this ran: the editor's plain preview (app/edit/preview/prepaint.ts). The public site never is.
+  if (document.documentElement.dataset.noscene) {
+    showPlain();
+    return;
+  }
   // An earlier attempt in this tab failed part-way (see below): this load goes without the scene.
   if (sessionStorage.getItem(FAILED)) {
     sessionStorage.removeItem(FAILED);
