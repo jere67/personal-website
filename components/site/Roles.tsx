@@ -9,7 +9,7 @@ import { useLayout } from './useLayout';
 
 function RoleDetail({ role }: { role: Role }) {
   return (
-    <div id="roleSlot">
+    <div>
       <h2 className="sr">Selected role</h2>
       <div className="role-detail plate" id="roleDetail" aria-live="polite">
         <div className="rd-head">

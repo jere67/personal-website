@@ -18,6 +18,14 @@ function showWithoutScene(reason: unknown) {
   html.dataset.phase = 'live';
   html.dataset.settled = '1';
   delete html.dataset.intro;
+  // The engine would have requested Home's deferred images as they were needed.
+  for (const img of document.querySelectorAll<HTMLImageElement>('img[data-src]')) img.src = img.dataset.src!;
+}
+
+function hasWebGL2() {
+  const gl = document.createElement('canvas').getContext('webgl2');
+  gl?.getExtension('WEBGL_lose_context')?.loseContext(); // browsers cap live contexts; give this one back
+  return !!gl;
 }
 
 /**
@@ -29,6 +37,12 @@ export function Scene() {
   useEffect(() => {
     if (window.__descentStarted) return;
     window.__descentStarted = true;
+    // Checked before the engine loads: it binds the page's scroll, key and link handling as it starts, so it must
+    // not start at all on a browser that cannot draw the scene.
+    if (!hasWebGL2()) {
+      showWithoutScene('WebGL 2 is not available');
+      return;
+    }
     import('@/lib/descent/engine')
       .then(({ startDescent }) => startDescent())
       .catch(showWithoutScene);

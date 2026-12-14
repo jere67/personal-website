@@ -19,6 +19,8 @@
   --display: var(--font-display), 'Arial Narrow', 'Helvetica Neue', sans-serif;
   --body: var(--font-body), 'Helvetica Neue', Arial, sans-serif;
   --mono: var(--font-mono), ui-monospace, 'SF Mono', Menlo, monospace;
+  --frame-w: 1440;
+  --frame-h: 900;
   --sw: 100vw;
   --sh: 100svh;
 }
@@ -26,7 +28,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
-  font-size: calc(min(100vw / 1440, 100svh / 900) * 10);
+  /* The design frame's size goes through custom properties so that the build's CSS minifier cannot fold the
+     division into a rounded decimal: 0.0694445vw makes 1rem 9.99999px on a 1440 wide window and softens all text. */
+  font-size: calc(min(100vw / var(--frame-w), 100svh / var(--frame-h)) * 10);
   background: var(--void);
   color: var(--text);
   scroll-snap-type: y mandatory;
@@ -49,7 +53,7 @@ ul, ol { list-style: none; }
 ::selection { background: var(--accent); color: var(--void); }
 
 /* Shared type roles */
-.tabs a, .links a, .replay, .loadslot, .ledger thead th, .c-date, .key, .more, .stack, .ext,
+.tabs a, .links a, .replay, .loadslot, .ledger thead th, .c-date, .more, .stack, .ext,
 .mag-count, .lr-handle, .rp-path, .copy, .lab, .count, .pg, .np, .code, .st, .pdlg-x {
   font-family: var(--mono);
   font-size: max(1.2rem, 10px);
@@ -75,13 +79,6 @@ h2 {
 html[data-phase='live'] #stage canvas,
 html[data-phase='intro'] #stage canvas,
 html[data-intro][data-phase='loading'] #stage canvas { opacity: 1; }
-
-#err {
-  position: fixed; left: 0; right: 0; top: 0; z-index: 99; margin: 0; padding: 6px 10px;
-  font: 12px/1.4 ui-monospace, Menlo, monospace; color: #ff6b6b; background: rgba(0, 0, 0, 0.8);
-  white-space: pre-wrap; pointer-events: none;
-}
-#err:empty { display: none; }
 
 /* Top bar: page tabs on the left, profile links on the right, nothing else */
 .bar {
@@ -228,7 +225,6 @@ html[data-reveal] .sig-2 { transition: stroke-dashoffset 760ms cubic-bezier(0.45
 /* ---------- Station 2: flight log ---------- */
 .ledger { position: absolute; left: var(--m); top: 26.8rem; width: 74rem; }
 .ledger .head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 2rem; }
-.key { color: var(--text-2); display: flex; align-items: center; }
 .tick { display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 1rem; background: var(--earth); flex: none; }
 .tick.off { background: none; }
 .ledger table { width: 100%; border-collapse: collapse; table-layout: fixed; border-top: 1px solid var(--rule); }
@@ -536,9 +532,8 @@ html[data-hold] .loadslot { opacity: 1; visibility: visible; }
 .skills ul { display: flex; flex-wrap: wrap; gap: 1.1rem 2.2rem; }
 .skills li { display: inline-flex; align-items: center; gap: 0.9rem; font-size: 1.45rem; line-height: 1; color: #d5d8d6; white-space: nowrap; }
 /* The icons are one sprite sheet (9 columns): one request instead of one per skill. */
-.skills .ti, .skills .glyph { flex: none; width: 2.8rem; height: 2.8rem; border-radius: 0.5rem; background-color: #fff; }
+.skills .ti { flex: none; width: 2.8rem; height: 2.8rem; border-radius: 0.5rem; background-color: #fff; }
 .skills .ti { background-image: url('/space/v1/img/tech-sprite.webp'); background-size: 900% auto; background-position: calc(var(--c) * -2.8rem) calc(var(--r) * -2.8rem); }
-.skills .glyph { display: inline-grid; place-items: center; background-color: #161b22; border: 1px solid var(--rule); color: var(--text-2); font: 500 1.2rem/1 var(--mono); }
 
 /* Logo tiles: every mark sits on the same small rounded square, so the column reads as one set. */
 .logo { flex: none; display: inline-block; width: 3.4rem; height: 3.4rem; border-radius: 0.6rem; object-fit: cover; background: #fff; vertical-align: middle; }
@@ -724,6 +719,8 @@ html:not([data-layout='frame']) .projects .more { position: static; margin-top: 
    without the tall windows that would have shown the planets. */
 html[data-noscene] { --window: 12rem; }
 html[data-noscene] #stage { display: none; }
+/* The carousel is driven by the engine; without it the first photograph stands alone. */
+html[data-noscene] :is(.mag-bar, .mag-strip) { display: none; }
 /* Page not found */
 .lost { min-height: 100svh; display: grid; place-content: center; justify-items: start; gap: 2.4rem; padding: var(--m); }
 .lost h1 { font: 600 clamp(4rem, 12.6vw, 9.6rem)/0.9 var(--display); text-transform: uppercase; }

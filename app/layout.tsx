@@ -8,18 +8,18 @@ import './globals.css';
 const display = localFont({
   variable: '--font-display',
   src: [
-    { path: './fonts/clash-display-500.woff2', weight: '500' },
-    { path: './fonts/clash-display-600.woff2', weight: '600' },
+    { path: './fonts/clash-display-500.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/clash-display-600.woff2', weight: '600', style: 'normal' },
   ],
 });
 const body = localFont({
   variable: '--font-body',
   src: [
-    { path: './fonts/switzer-400.woff2', weight: '400' },
-    { path: './fonts/switzer-500.woff2', weight: '500' },
+    { path: './fonts/switzer-400.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/switzer-500.woff2', weight: '500', style: 'normal' },
   ],
 });
-const mono = localFont({ variable: '--font-mono', src: './fonts/b612-mono-400.woff2', weight: '400' });
+const mono = localFont({ variable: '--font-mono', src: './fonts/b612-mono-400.woff2', weight: '400', style: 'normal' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),

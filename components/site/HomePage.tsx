@@ -64,7 +64,7 @@ export function HomePage() {
         <div className="panel" data-panel="2">
           <section className="mag" id="mag" aria-roledescription="carousel" aria-label="Photographs">
             <div className="mag-bar">
-              <p className="mag-count" aria-live="polite">Frame <span id="frameNo">01</span>/{pad(PHOTOS.length)}</p>
+              <p className="mag-count" aria-live="polite">Frame <span id="frameNo">01</span>{`/${pad(PHOTOS.length)}`}</p>
               <button type="button" className="icon" id="magPrev" aria-label="Previous frame">
                 <svg viewBox="0 0 16 10" aria-hidden="true"><path d="M16 5H2M6 1L2 5l4 4" /></svg>
               </button>

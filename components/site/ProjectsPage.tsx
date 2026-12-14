@@ -35,7 +35,7 @@ function Category({ name, projects, first, onOpen }: { name: string; projects: P
         {pages > 1 && (
           // data-own-arrows: the arrow keys act on this control, not on the page's stations.
           <div className="pager" data-own-arrows>
-            <span className="pg" aria-live="polite">{pad(page + 1)}/{pad(pages)}</span>
+            <span className="pg" aria-live="polite">{`${pad(page + 1)}/${pad(pages)}`}</span>
             <button type="button" data-step="-1" aria-label="Previous page" onClick={() => turn(-1)}><Arrow /></button>
             <button type="button" data-step="1" aria-label="Next page" onClick={() => turn(1)}><Arrow /></button>
           </div>
@@ -163,7 +163,7 @@ function ProjectDialog({ shown }: { shown: { project: Project } | null }) {
           <p className="stack">{project?.tech.join(' / ')}</p>
           <p className="pdlg-links">
             {links.map(([label, url]) => (
-              <a key={label} className="ext" href={url!} rel="noopener" target="_blank">{label}: {hostOf(url!)}<ArrowOut /></a>
+              <a key={label} className="ext" href={url!} rel="noopener" target="_blank">{`${label}: ${hostOf(url!)}`}<ArrowOut /></a>
             ))}
           </p>
         </div>
