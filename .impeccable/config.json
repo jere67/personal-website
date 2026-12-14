@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "components/site/Img.tsx"
+        ],
+        "createdAt": "2026-12-14T01:28:55.629Z",
+        "reason": "agent: src arrives through a spread (data-src for engine-deferred images, src otherwise); unchanged pattern from main"
+      }
+    ]
+  }
+}
