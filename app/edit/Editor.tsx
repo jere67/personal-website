@@ -171,6 +171,12 @@ export function Editor({
               ? `Editing revision ${state.revision.id}, saved ${when(state.revision.createdAt)}${state.revision.note ? `: “${state.revision.note}”` : ''}.`
               : 'Nothing is saved yet: this is the bundled content. Saving stores it as the first revision.'}
           </p>
+          {state.issues.length > 0 && (
+            <p className="ed-notice" role="alert">
+              This revision does not match the content schema, so the public pages cannot be rendered from it: they keep
+              showing the last version that could. Fix the problems listed below and save, or restore an earlier revision.
+            </p>
+          )}
           <form onSubmit={save} className="ed-form">
             <label htmlFor="ed-json">Content document (JSON)</label>
             <textarea
