@@ -40,3 +40,6 @@ next-env.d.ts
 
 # impeccable design hook cache
 /.impeccable/hook.cache.json
+
+# images uploaded in local development without a Blob token (lib/images/storage.ts)
+/.uploads/
