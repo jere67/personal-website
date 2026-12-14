@@ -11,7 +11,7 @@ npm run build    # npm run check, then the production build (also type checks)
 npm run start    # Serve the production build
 npm run lint     # ESLint flat config (eslint-config-next core-web-vitals + typescript)
 npm run check    # Validate data/content.ts against the content schema
-npm test         # node --test: content store (in-process PGlite), sign-in, saving rules, image processing
+npm test         # node --test: content store (in-process PGlite), sign-in, saving rules, image processing, the editor's pure parts
 npm run db:dev   # Local content database: PGlite over the Postgres wire protocol on 127.0.0.1:54320, data in .pglite/
 npm run db:setup # Create the content table in the database at DATABASE_URL (idempotent)
 npm run db:seed  # Store data/content.ts as the first revision of an empty content database
@@ -24,7 +24,7 @@ Lint is expected to stay at zero findings.
 ## Stack
 
 - Next.js 16 (App Router, Turbopack), React 19.2, TypeScript 6.0.
-- Plain CSS: the site in one stylesheet, `app/globals.css`; the editor adds `app/edit/editor.css`, loaded only under `/edit`.
+- Plain CSS: the site in one stylesheet, `app/globals.css`; the editor adds `app/edit/(editor)/editor.css`, loaded only under `/edit`.
   There is no Tailwind and no CSS-in-JS.
 - `three` for the 3D scene, used directly (no React renderer).
 - `zod` (v4) for the content schema, `pg` (node-postgres) for the content database.
@@ -51,7 +51,9 @@ Moving between pages is a flight through space, so the document must not be repl
 - `app/(site)/[[...route]]/page.tsx` generates `/`, `/about`, `/projects` and `/experience` at build time, and every one of them renders the same markup: all four pages, each a `<main data-page>`.
   The stylesheet shows the page named by `<html data-route>`.
   Any other address is a 404 (`app/not-found.tsx`), which does not load the scene.
-- `app/(site)/layout.tsx` holds what surrounds the pages: the pre-paint script, the canvas container `#stage`, the header, the station rail and the loading readout.
+- `app/(site)/layout.tsx` holds what surrounds the pages: the pre-paint script and `components/site/SiteShell.tsx` (the canvas container `#stage`, the header, the station rail and the loading readout).
+  The page renders `components/site/SitePages.tsx`.
+  The editor's live preview renders the same two components from a draft (see "The live preview").
 - `lib/prepaint.ts` is an inline script that runs before first paint and sets `data-route`, `data-layout`, `data-intro` or `data-settled` and friends on `<html>` from the address and the screen.
 - Links between the pages are plain anchors (`components/site/RouteLink.tsx`), not `next/link`.
   The scene engine catches the click, plays the jump and calls `history.pushState`; a router navigation would skip the jump.
@@ -71,6 +73,9 @@ Moving between pages is a flight through space, so the document must not be repl
   The engine reads how many there are from the markup, but the camera path for each page is written for the current counts (Home 4, About 3, Projects 4, Experience 3).
 - Debug parameters: `?still=1` (no animation, for captures), `?station=N` (1-based), `?intro=1`, `?tier=`, `?lite=1|0`, `?fps=1` and `?debug=1` (on-screen readouts).
   `window.__descent` exposes the engine's state.
+- Preview mode: when `<html data-preview="1">` is set before the engine starts (only `/edit/preview` sets it), the engine takes its page from `data-route` instead of the address, never touches `history` (no `pushState`, no `replaceState`, no `popstate`), moves between pages instantly, skips the intro, and watches each `main[data-page]` to rebuild the carousel strip and the rail when React changes the content.
+  The public pages never set it, so none of this runs there.
+- `stage.setPaused(on)` (in `lib/descent/kit/core.js`) stops the frame loop on top of the hidden-tab check; the preview uses it while it cannot be seen.
 
 ### Two layouts
 
@@ -128,7 +133,40 @@ It is stored whole, as revisions, and the pages render only a document that has 
 It lives outside the `(site)` group: its own layout, no scene, no pre-paint script, rendered per request.
 It never reads the content through `getContent()`, so it works when the newest revision cannot be rendered or the database is down.
 Triple-clicking the signature on Home opens it with a full page load (`components/site/Signature.tsx`); the public pages know nothing about sessions.
-Its current view is deliberately plain (the JSON document, history, uploads); a designed view will replace it and may keep this one as a fallback.
+
+The view (`app/edit/(editor)/`):
+- Forms on the left, the live preview on the right; on a phone or a window narrower than 900 px, one at a time with an Edit/Preview switch.
+- The forms are organised the way the site is: a tab per page (Site, Home, About, Projects, Experience) and History, and within a page one section per screen (station), in flight order.
+- They are drawn from the field map `EDITOR_PAGES` in `lib/editor/spec.ts`, which places every field of the content schema on the screen that shows it.
+  `test/editor.test.ts` walks the zod schema and fails if a field has no control, or a control no field.
+  A new field in the schema needs an entry there, and a new list item a `create()` with its keys in schema order.
+- Controls read and write the document itself by path (`lib/editor/doc.ts`): a change copies only its path and keeps every key in its place, and a control writes only when the owner changes it (`lib/editor/values.ts`).
+  So a document loaded and saved untouched is byte for byte the same, which the tests prove for the bundled content and for a document using every nullable and optional variant.
+  A nullable text emptied by the owner becomes `null`; a stored empty string stays one.
+- Focusing a field moves the preview to the screen that shows it (`screenOf`), and to a project's detail for the fields only the detail shows.
+- Problems are checked in the browser with the same `saveIssues` and save rules as the server (`currentSaveRules()` is passed down), shown at a field once the owner leaves it or tries to save, and listed by Save in the owner's words (`lib/editor/messages.ts`, `placeNames`), each a button that opens the field.
+  zod is about 32 KB (gzip) of the editor's own JavaScript, which is about 64 KB in all on top of the site's.
+- What does not fit on a screen (measured in the preview) is warned about at the screen and by Save; it never blocks saving.
+- Images upload in place (choose or drop).
+  A file over 4.5 MB is first drawn smaller in the browser, upright by its EXIF orientation, to the size the largest variant of its kind needs (`lib/images/shrink.ts`, from `VARIANTS` in `lib/images/kinds.ts`); HEIC photos are converted when the browser can read them, and SVG logos and icons go as they are.
+- Skill icons are chosen from the sprite in a dialog, or uploaded.
+- Unsaved work is kept in `localStorage` as the owner types, one draft per version it was started from (`lib/editor/drafts.ts`), and offered back on the next visit; a draft started on an older version says so, since saving it replaces what was saved since.
+  Leaving with unsaved changes asks first.
+- Saving takes an optional note, then waits for the pages to show the new version; a conflict offers to load the newest version and put the draft back on top, and an ended session keeps the draft and links to signing in again in a new tab.
+- History lists every version, shows any of them in the preview (read only), and restores one as a new version after a confirmation.
+- When the newest version does not have the shape the forms need (`shapeProblems` in `lib/editor/check.ts`), the editor opens on History to restore an earlier one.
+- Version numbers are the database ids, so a refused save can leave a gap.
+
+The live preview (`app/edit/preview/`):
+- A frame inside the editor at `/edit/preview`, laid out at 1440 x 900 (or 390 x 844 for the phone view) and scaled down to fit, running the real scene.
+  There is only ever one, so one WebGL context.
+- It is owner only (it renders a refusal without a session), dynamic, `no-store` and `noindex`, and may be framed only by this origin (`frame-ancestors 'self'`; `/edit` itself has `frame-ancestors 'none'`).
+- The editor posts the draft with `postMessage` (at most every 120 ms while the owner types), and where to look; the preview answers what it rendered, where it is, and what does not fit.
+  Each side accepts a message only from the other window and only from this origin (`acceptMessage` in `lib/editor/preview.ts`).
+- It renders `SiteShell` and `SitePages` from the draft, with its own pre-paint script that puts the engine in preview mode, and it moves the engine with `__descent.navigate` and `goStation`, so its address never changes.
+  Links inside it do nothing, and a draft that would break the pages (no photo, no role, not four categories, an unknown time zone) is not rendered: the last one that could be stays, with the reason.
+- "Without the 3D scene" reloads it as the plain page (`?plain=1`, `html[data-noscene]`); the scene is paused while the preview cannot be seen.
+- `measure.ts` finds what runs off a station's screen (desktop) or past the phone's width, and the single-line texts cut short with an ellipsis.
 
 Signing in (`lib/auth/`):
 - Only the site owner can sign in: the GitHub account with numeric id `OWNER_GITHUB_ID` (85379750, login `jere67`) in `lib/auth/config.ts`.
@@ -154,7 +192,7 @@ Saving (`lib/content/editor.ts`, `app/edit/actions.ts`):
 - The save rules apply only when saving, never when reading, so tightening them cannot make a stored revision unreadable.
   Today there is one: an image must be a site path or a file in the site's Blob store (host `<store id>.public.blob.vercel-storage.com`, from `BLOB_STORE_ID` or else the store id in `BLOB_READ_WRITE_TOKEN`).
   `/uploads/...` is allowed only where local uploads are stored and only when `DATABASE_URL` points at this machine (`localhost`, `127.0.0.1` or `::1`), so a local run pointed at a remote database cannot save paths that exist on one laptop.
-  Capacity limits (how many roles fit, how long a text may be) belong there too.
+  They hold no capacity limits (how many roles fit, how long a text may be): the editor measures what does not fit in the preview and warns instead.
 - Restoring saves an old revision again as a new one; it checks the schema only, not the save rules.
 - After a save or a restore, the editor makes a second call, `awaitPublished`, that requests the four pages at the fixed origin until each states the new revision (up to 30 seconds).
   It has to be a separate call: Next.js applies `revalidateTag` only after the Server Action that called it has finished.
@@ -166,7 +204,7 @@ Uploads (`lib/images/`, `app/api/edit/upload/route.ts`):
 - POST the file's bytes with `?kind=project|photo|work|portrait|logo|music|skill`; the answer is the value that kind's field in the content takes.
   Bodies over 4.5 MB (Vercel's limit for function requests) are refused, counted as they arrive.
 - Every upload is decoded by `sharp`, turned upright by its EXIF orientation, resized (never enlarged) to the sizes of the existing files under `public/space/v1/img/`, and encoded afresh as WebP with no metadata (EXIF, GPS, XMP, ICC are all dropped).
-  `VARIANTS` in `lib/images/process.ts` lists each size and quality and where it comes from.
+  `VARIANTS` in `lib/images/kinds.ts` lists each size and quality and where it comes from.
 - SVG is never stored or served as SVG: logos and skill icons are rasterized, other kinds refuse it.
 - Files are named by the SHA-256 of their bytes under `img/<kind>/`, cached for a year, and never overwritten.
   They go to Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, and otherwise, off Vercel, to `.uploads/` (ignored by git), served at `/uploads/...`.
@@ -175,12 +213,13 @@ Uploads (`lib/images/`, `app/api/edit/upload/route.ts`):
 ### Code layout
 
 - `data/content.ts`, `lib/content/`, `db/schema.sql`: the content and its layer (see "Content").
-- `app/edit/`, `lib/auth/`, `lib/images/`, `app/api/auth/`, `app/api/edit/`, `app/uploads/`: the editor (see "The editor").
+- `app/edit/`, `lib/editor/`, `lib/auth/`, `lib/images/`, `app/api/auth/`, `app/api/edit/`, `app/uploads/`: the editor (see "The editor").
+  `app/edit/(editor)/` is the editor's page and its client components, `app/edit/preview/` the live preview, and `app/edit/actions.ts` the Server Actions both use.
 - `components/site/`: the pages (`HomePage`, `AboutPage`, `ProjectsPage`, `ExperiencePage`) and their parts.
   Most are server components; the client ones are the project pager and dialog, the roles table, the clock, the two widgets, copy email, the signature (its triple click opens the editor) and `Scene`.
 - `lib/assets.ts`: the route list and page titles.
 - `scripts/`: the content check and the database scripts; `test/`: the `node --test` suites.
-  `lib/auth/{config,session,github}.ts`, `lib/content/{store,limits,publish}.ts` and `lib/images/{process,storage,kinds}.ts` are plain modules (relative `.ts` imports, no `server-only`, dependencies such as `fetch` passed in) so the tests can load them; only server code may import them.
+  `lib/auth/{config,session,github}.ts`, `lib/content/{store,limits,publish}.ts`, `lib/images/{process,storage,kinds,shrink}.ts` and `lib/editor/*.ts` are plain modules (relative `.ts` imports, no `server-only`, dependencies such as `fetch` passed in) so the tests can load them; only server code may import them.
 - `app/fonts/`: Clash Display, Switzer and B612 Mono, loaded with `next/font/local` in `app/layout.tsx`.
 - `public/space/v1/`: textures (`textures/`) and content images (`img/`).
 
@@ -201,6 +240,7 @@ The site is built to stay inside Vercel's free plan.
 - Design tokens are the custom properties at the top of `app/globals.css`.
 - Lengths are in `rem`, in tenths of a design pixel (see "Two layouts").
   Do not use `px` for layout, or the frame stops scaling as one piece.
+  The editor is the exception: it is a working tool, not the composition, and its stylesheet uses real `px`, the site's tokens and typefaces, and everything scoped under `.ed`.
 - Motion respects `prefers-reduced-motion`, and hover styles sit behind `@media (hover: hover)`.
 
 ## Conventions
@@ -235,6 +275,10 @@ The site is built to stay inside Vercel's free plan.
 
 To run the editor locally: start a database (`npm run db:dev`, then `db:setup` and `db:seed` with `DATABASE_URL`), set the three sign-in variables in `.env.local`, and open http://localhost:3000/edit with `npm run dev` or `npm run build && npm run start` (port 3000 only; the GitHub OAuth app knows no other local address).
 Without `BLOB_READ_WRITE_TOKEN`, uploads land in `.uploads/`.
+
+To test the editor without GitHub: give every variable inline with throwaway values (so `.env.local` is not read for them), mint a session cookie with `createSessionToken` from `lib/auth/session.ts` under the same `SESSION_SECRET`, and set it as `editor-session` on `localhost` in a headless browser.
+Drive the real UI at http://localhost:3000/edit; the preview frame is `page.frames()` entry whose address contains `/edit/preview`, and its `window.__descent` shows where the engine is.
+Run browser tests headless (`.playwright-mcp/run-headless.mjs`), one at a time: each preview runs the full scene.
 
 When an upstream call fails, the API routes return 500 and log the upstream status and error.
 The widgets then fall back to `--` hours and "Nothing right now".

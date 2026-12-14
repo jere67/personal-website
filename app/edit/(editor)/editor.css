@@ -121,9 +121,10 @@
 .ed-screen-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
 .ed-screen-head h2 { position: relative; display: flex; align-items: baseline; gap: 10px; font: 600 16px/1.2 var(--display); letter-spacing: 0.005em; }
 .ed-screen-head h2::before {
-  content: ''; position: absolute; left: -28px; top: 1px; bottom: 1px; width: 3px; border-radius: 0 3px 3px 0;
+  content: ''; position: absolute; left: -15px; top: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%;
   background: var(--ed-accent); opacity: 0; transition: opacity var(--ed-fast);
 }
+/* The screen the preview shows: a dot beside its title, and "In the preview" at its right. */
 .ed-screen[data-here] .ed-screen-head h2::before { opacity: 1; }
 .ed-screen-n { font: 400 12.5px/1 var(--body); color: var(--ed-dim); letter-spacing: 0; white-space: nowrap; }
 .ed-screen-head .ed-btn[aria-pressed='true'] { color: var(--ed-accent); cursor: default; }
@@ -243,7 +244,7 @@
 .ed-image-progress { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ed-dim); }
 .ed-image-progress progress { width: 120px; height: 4px; appearance: none; border: 0; border-radius: 2px; background: var(--ed-raise); overflow: hidden; }
 .ed-image-progress progress::-webkit-progress-bar { background: var(--ed-raise); }
-.ed-image-progress progress::-webkit-progress-value { background: var(--ed-accent); transition: width var(--ed-fast); }
+.ed-image-progress progress::-webkit-progress-value { background: var(--ed-accent); }
 .ed-image-progress progress::-moz-progress-bar { background: var(--ed-accent); }
 .ed-image-failed { color: var(--ed-bad); font-size: 12.5px; line-height: 1.45; }
 
@@ -352,7 +353,7 @@
 
 .ed-versions { display: grid; border-top: 1px solid var(--ed-line-soft); }
 .ed-version { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; padding: 12px 8px; border-bottom: 1px solid var(--ed-line-soft); }
-.ed-version[data-open] { background: var(--ed-panel); box-shadow: inset 3px 0 0 var(--ed-accent); }
+.ed-version[data-open] { background: var(--ed-panel); border-radius: 8px; box-shadow: 0 0 0 1px var(--ed-line); }
 .ed-version-name { display: flex; align-items: center; gap: 8px; font-weight: 500; }
 .ed-version-meta { color: var(--ed-dim); font-size: 12.5px; }
 .ed-version-note { margin-top: 2px; font-size: 13.5px; overflow-wrap: anywhere; }
@@ -396,7 +397,7 @@
   .ed-left { border-right: 0; }
   .ed-page { padding: 20px 16px 40px; }
   .ed-banner { margin: 12px 16px 0; }
-  .ed-screen-head h2::before { left: -16px; }
+  .ed-screen-head h2::before { left: -11px; }
   .ed-savebar { padding: 10px 12px 12px; }
   .ed-preview-bar { gap: 10px; padding: 0 10px; }
   .ed-preview-scale { display: none; }
