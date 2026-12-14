@@ -1,6 +1,6 @@
 # Personal Website - Agent Instructions
 
-Jeremy Moon's portfolio site (jeremymoon.dev).
+Jeremy Moon's portfolio site (https://www.jeremymoon.dev).
 It is a Next.js App Router app deployed on Vercel from `main`.
 
 ## Commands
@@ -11,7 +11,7 @@ npm run build    # npm run check, then the production build (also type checks)
 npm run start    # Serve the production build
 npm run lint     # ESLint flat config (eslint-config-next core-web-vitals + typescript)
 npm run check    # Validate data/content.ts against the content schema
-npm test         # Content store tests (node --test, against an in-process PGlite server)
+npm test         # node --test: content store (in-process PGlite), sign-in, saving rules, image processing
 npm run db:dev   # Local content database: PGlite over the Postgres wire protocol on 127.0.0.1:54320, data in .pglite/
 npm run db:setup # Create the content table in the database at DATABASE_URL (idempotent)
 npm run db:seed  # Store data/content.ts as the first revision of an empty content database
@@ -24,10 +24,12 @@ Lint is expected to stay at zero findings.
 ## Stack
 
 - Next.js 16 (App Router, Turbopack), React 19.2, TypeScript 6.0.
-- Plain CSS in one stylesheet, `app/globals.css`.
+- Plain CSS: the site in one stylesheet, `app/globals.css`; the editor adds `app/edit/editor.css`, loaded only under `/edit`.
   There is no Tailwind and no CSS-in-JS.
 - `three` for the 3D scene, used directly (no React renderer).
 - `zod` (v4) for the content schema, `pg` (node-postgres) for the content database.
+- `jose` for the editor's session token, `sharp` for processing uploaded images, `@vercel/blob` for storing them.
+  `package.json` overrides the `zod` that `@vercel/blob` pulls in (through `@vercel/oidc` and `@vercel/cli-config`) with the project's own, past an advisory for older 4.x versions.
 - `@vercel/analytics` (imported from `@vercel/analytics/next`).
 
 ### Version holds
@@ -87,6 +89,9 @@ Moving between pages is a flight through space, so the document must not be repl
   Spotify's own API needs Premium and SoundCloud's needs Artist Pro, which is why the site does not call them.
 - `/api/wakatime`: reads the public WakaTime all-time stats for `@jere67`, cached for an hour.
   WakaTime rejects API keys outside editor plugins, so the route uses no credentials and relies on the profile's coding activity staying public.
+- `/api/auth/github` and `/api/auth/github/callback`: signing in to the editor (see "The editor").
+- `/api/edit/upload`: image upload for the editor.
+- `/uploads/...`: images uploaded in local development, served from `.uploads/`; 404 wherever uploads go to Vercel Blob.
 
 ### Content
 
@@ -101,6 +106,7 @@ It is stored whole, as revisions, and the pages render only a document that has 
 - `lib/content/index.ts` (server only) exports `getContent()`, which every page, layout and `generateMetadata` reads; server components pass the parts down as props, and client components import only types from the schema.
   It reads the newest revision uncached, retrying for up to 25 seconds (enough for a suspended Neon compute to wake), and tags the page `content` through a cached constant, so the four pages stay static (●).
   `revalidateContent()` calls `revalidateTag('content', 'max')`: each page is regenerated on its next request, which is itself served the previous page.
+  Each page states the revision it was rendered from in `<meta name="content-revision">` (`getContentRevision()`), which is how the editor knows a save is live.
   When a database is configured and the read fails, the table is missing, or the newest revision fails the schema, `getContent()` throws with the reason and what to do:
   - during `next build`, the build fails and the host keeps serving the previous deployment;
   - on a running server, the regeneration fails, Next.js keeps serving the page it has, and the first request at least 30 seconds later tries again (Next.js delays retries after a failed regeneration).
@@ -116,13 +122,63 @@ It is stored whole, as revisions, and the pages render only a document that has 
 - Nothing the pages render hard-codes the owner's name: page titles come from `titleOf()` in `lib/assets.ts`, and each `<main data-page>` carries its title in `data-title` for the scene engine.
   The exceptions are the signature's drawn strokes (artwork) and the `jere67` account names in the two API routes.
 
+### The editor
+
+`/edit` is the owner-only content editor.
+It lives outside the `(site)` group: its own layout, no scene, no pre-paint script, rendered per request.
+It never reads the content through `getContent()`, so it works when the newest revision cannot be rendered or the database is down.
+Triple-clicking the signature on Home opens it with a full page load (`components/site/Signature.tsx`); the public pages know nothing about sessions.
+Its current view is deliberately plain (the JSON document, history, uploads); a designed view will replace it and may keep this one as a fallback.
+
+Signing in (`lib/auth/`):
+- Only the site owner can sign in: the GitHub account with numeric id `OWNER_GITHUB_ID` (85379750, login `jere67`) in `lib/auth/config.ts`.
+  The id is compared, never the login, which can be renamed and reused.
+- GitHub OAuth web flow, written by hand in `lib/auth/github.ts`: PKCE (S256), a random `state`, no scopes; GitHub's token endpoint reports errors as HTTP 200 with an `error` field, which is checked.
+  The access token is used once, to read `/user`, and never stored.
+- Addresses come from a fixed list, never from the request: on Vercel production (`VERCEL_ENV=production`) `https://www.jeremymoon.dev`, off Vercel `http://localhost:3000`, and on preview deployments sign-in is unavailable.
+  The redirect URIs `https://www.jeremymoon.dev/api/auth/github/callback` and `http://localhost:3000/api/auth/github/callback` are registered with the GitHub OAuth app and are a fixed contract.
+  So the editor works locally only on port 3000.
+- The session is a stateless cookie: a JWT signed with HS256 under `SESSION_SECRET` (`lib/auth/session.ts`), for the owner's id and the origin, valid 8 hours.
+  It is httpOnly and SameSite=Lax; on https it is `Secure` and named `__Host-session`, on http://localhost neither (Safari refuses Secure cookies there).
+  Rotating `SESSION_SECRET` signs everyone out.
+- `requireOwner()` in `lib/auth/index.ts` is the one gate, and every mutation calls it itself: each Server Action in `app/edit/actions.ts` and the upload route.
+  It requires the request's `Origin` to equal the fixed origin (a missing one is refused too), and a session that verifies (signature, expiry, origin, owner id).
+  Next.js additionally aborts Server Actions whose Origin does not match their Host.
+- The editor's responses are `no-store` and `noindex`.
+
+Saving (`lib/content/editor.ts`, `app/edit/actions.ts`):
+- A save sends the document as JSON text with its `base` (the revision it was loaded from).
+  It is checked against the content schema and the save rules (`lib/content/limits.ts`) together, every problem listed by path, before anything is stored.
+  A save whose base is no longer the newest is refused as a conflict and stores nothing.
+- The save rules apply only when saving, never when reading, so tightening them cannot make a stored revision unreadable.
+  Today there is one: an image must be a site path or a file in the site's Blob store (host `<store id>.public.blob.vercel-storage.com`, from `BLOB_STORE_ID` or else the store id in `BLOB_READ_WRITE_TOKEN`); `/uploads/...` only where local uploads are stored.
+  Capacity limits (how many roles fit, how long a text may be) belong there too.
+- Restoring saves an old revision again as a new one; it checks the schema only, not the save rules.
+- After a save or a restore, the editor makes a second call, `awaitPublished`, that requests the four pages at the fixed origin until each states the new revision (up to 30 seconds).
+  It has to be a separate call: Next.js applies `revalidateTag` only after the Server Action that called it has finished.
+  The pages are only ever regenerated in the background (stale-while-revalidate), so a visitor never gets an error page: if the database cannot be read, the regeneration fails, the previous page stays, and the editor says the revision is saved but not showing yet.
+  (`updateTag`, which expires the pages instead, would hand the first visitor after a failed regeneration an error page.)
+  This is proven on `next start`; on Vercel the same requests go through Vercel's cache.
+
+Uploads (`lib/images/`, `app/api/edit/upload/route.ts`):
+- POST the file's bytes with `?kind=project|photo|work|portrait|logo|music|skill`; the answer is the value that kind's field in the content takes.
+  Bodies over 4.5 MB (Vercel's limit for function requests) are refused, counted as they arrive.
+- Every upload is decoded by `sharp`, turned upright by its EXIF orientation, resized (never enlarged) to the sizes of the existing files under `public/space/v1/img/`, and encoded afresh as WebP with no metadata (EXIF, GPS, XMP, ICC are all dropped).
+  `VARIANTS` in `lib/images/process.ts` lists each size and quality and where it comes from.
+- SVG is never stored or served as SVG: logos and skill icons are rasterized, other kinds refuse it.
+- Files are named by the SHA-256 of their bytes under `img/<kind>/`, cached for a year, and never overwritten.
+  They go to Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, and otherwise, off Vercel, to `.uploads/` (ignored by git), served at `/uploads/...`.
+  Local uploads exist only on the machine they were made on, so do not save them into a database the deployed site reads.
+
 ### Code layout
 
 - `data/content.ts`, `lib/content/`, `db/schema.sql`: the content and its layer (see "Content").
+- `app/edit/`, `lib/auth/`, `lib/images/`, `app/api/auth/`, `app/api/edit/`, `app/uploads/`: the editor (see "The editor").
 - `components/site/`: the pages (`HomePage`, `AboutPage`, `ProjectsPage`, `ExperiencePage`) and their parts.
-  Most are server components; the client ones are the project pager and dialog, the roles table, the clock, the two widgets, copy email and `Scene`.
+  Most are server components; the client ones are the project pager and dialog, the roles table, the clock, the two widgets, copy email, the signature (its triple click opens the editor) and `Scene`.
 - `lib/assets.ts`: the route list and page titles.
-- `scripts/`: the content check and the database scripts; `test/`: the store tests.
+- `scripts/`: the content check and the database scripts; `test/`: the `node --test` suites.
+  `lib/auth/{config,session,github}.ts`, `lib/content/{store,limits,publish}.ts` and `lib/images/{process,storage,kinds}.ts` are plain modules (relative `.ts` imports, no `server-only`, dependencies such as `fetch` passed in) so the tests can load them; only server code may import them.
 - `app/fonts/`: Clash Display, Switzer and B612 Mono, loaded with `next/font/local` in `app/layout.tsx`.
 - `public/space/v1/`: textures (`textures/`) and content images (`img/`).
 
@@ -165,6 +221,18 @@ The site is built to stay inside Vercel's free plan.
   Locally, run `npm run db:dev` and use `postgresql://postgres:postgres@127.0.0.1:54320/postgres`.
   `npm run db:setup` and `db:seed` read it from the environment or from `.env.local`, like `next dev`.
 - Both widgets read public endpoints and need no variables.
+- `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`: the GitHub OAuth app, for signing in to the editor.
+  Needed at runtime in Production and locally; preview deployments cannot sign in whatever is set.
+- `SESSION_SECRET`: the key that signs editor sessions, base64 of at least 32 random bytes (`openssl rand -base64 32`).
+  Needed at runtime wherever sign-in is.
+  Without any of these three, `/edit` says which are missing, and the public site is unaffected.
+- `BLOB_READ_WRITE_TOKEN` and `BLOB_STORE_ID`: the Vercel Blob store for uploaded images (public, set by Vercel when the store is connected).
+  Needed at runtime in Production; without the token, uploads go to local disk off Vercel and are unavailable on Vercel.
+  `BLOB_STORE_ID` also names the image host the save rules allow.
+- The secrets are read only in server code (`lib/auth/index.ts`, `lib/images/`) and never reach the browser or the logs.
+
+To run the editor locally: start a database (`npm run db:dev`, then `db:setup` and `db:seed` with `DATABASE_URL`), set the three sign-in variables in `.env.local`, and open http://localhost:3000/edit with `npm run dev` or `npm run build && npm run start` (port 3000 only; the GitHub OAuth app knows no other local address).
+Without `BLOB_READ_WRITE_TOKEN`, uploads land in `.uploads/`.
 
 When an upstream call fails, the API routes return 500 and log the upstream status and error.
 The widgets then fall back to `--` hours and "Nothing right now".
