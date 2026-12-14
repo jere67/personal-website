@@ -4,20 +4,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BUNDLED_CONTENT } from '../data/content.ts';
-import { pathOf, saveIssues, saveRulesOf } from '../lib/content/limits.ts';
+import { isLoopbackDatabase, pathOf, saveIssues, saveRulesOf } from '../lib/content/limits.ts';
 import { revisionIn, waitForRevision } from '../lib/content/publish.ts';
 import { contentSchema } from '../lib/content/schema.ts';
 
 const copy = () => structuredClone(BUNDLED_CONTENT);
 const STORE = 'https://abc123xyz.public.blob.vercel-storage.com';
+/** A database on this machine, as `npm run db:dev` serves it. */
+const LOCAL_DB = 'postgresql://postgres:postgres@127.0.0.1:54320/postgres';
 
 test('the Blob host comes from BLOB_STORE_ID or from the token, in lowercase', () => {
   assert.deepEqual(saveRulesOf({ BLOB_STORE_ID: 'store_AbC123XyZ' }).imageHosts, ['abc123xyz.public.blob.vercel-storage.com']);
   assert.deepEqual(saveRulesOf({ BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_AbC123XyZ_secretpart' }).imageHosts, ['abc123xyz.public.blob.vercel-storage.com']);
   assert.deepEqual(saveRulesOf({}).imageHosts, []);
-  assert.equal(saveRulesOf({}).localUploads, true);
-  assert.equal(saveRulesOf({ VERCEL: '1' }).localUploads, false);
-  assert.equal(saveRulesOf({ BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_a_b' }).localUploads, false);
+  assert.equal(saveRulesOf({ DATABASE_URL: LOCAL_DB }).localUploads, true);
+  assert.equal(saveRulesOf({ VERCEL: '1', DATABASE_URL: LOCAL_DB }).localUploads, false);
+  assert.equal(saveRulesOf({ BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_a_b', DATABASE_URL: LOCAL_DB }).localUploads, false);
 });
 
 test('the bundled content passes the save rules', () => {
@@ -47,11 +49,40 @@ test('schema problems and save-rule problems are listed together, without throwi
   assert.deepEqual([...new Set(issues.map((i) => i.path))], ['site.email', 'home.portrait.src', 'experience.roles[0].logo']);
 });
 
-test('/uploads/ paths are allowed only where local uploads are stored', () => {
+test('/uploads/ paths are allowed only where local uploads are stored, into a database on the same machine', () => {
   const content = copy();
   content.home.portrait.src = `/uploads/img/portrait/${'b'.repeat(32)}.webp`;
-  assert.deepEqual(saveIssues(content, saveRulesOf({})), []);
+  assert.deepEqual(saveIssues(content, saveRulesOf({ DATABASE_URL: LOCAL_DB })), []);
   assert.deepEqual(saveIssues(content, saveRulesOf({ VERCEL: '1', BLOB_STORE_ID: 'store_x' })).map((i) => i.path), ['home.portrait.src']);
+  // A local run pointed at a remote database (the production one, say) must not store paths that exist on one laptop.
+  const remote = saveIssues(content, saveRulesOf({ DATABASE_URL: 'postgresql://u:p@ep-cool-1.us-east-2.aws.neon.tech/neondb?sslmode=require' }));
+  assert.deepEqual(remote.map((i) => i.path), ['home.portrait.src']);
+  assert.match(remote[0].message, /database on that machine/);
+});
+
+test('only a loopback database host counts as local', () => {
+  for (const url of [
+    LOCAL_DB,
+    'postgres://localhost/db',
+    'postgresql://u:p@LOCALHOST:5432/db',
+    'postgresql://u:p@[::1]:5432/db',
+    'postgresql://u@127.0.0.1/db?sslmode=disable',
+  ]) {
+    assert.equal(isLoopbackDatabase(url), true, url);
+  }
+  for (const url of [
+    undefined,
+    '',
+    'not a url',
+    'postgresql://u@localhost.evil.example/db',
+    'postgresql://u@127.0.0.2/db',
+    'postgresql://u@db.example.com/db',
+    'postgresql:///db?host=/var/run/postgresql',
+    // node-postgres connects to the host parameter, whatever the URL's own host says.
+    'postgresql://u@localhost/db?host=db.example.com',
+  ]) {
+    assert.equal(isLoopbackDatabase(url), false, String(url));
+  }
 });
 
 test('issue paths read the way a person writes them', () => {

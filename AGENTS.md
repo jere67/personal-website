@@ -152,7 +152,8 @@ Saving (`lib/content/editor.ts`, `app/edit/actions.ts`):
   A save whose base is no longer the newest is refused as a conflict and stores nothing.
 - The document travels as a Server Action argument, which Next.js caps at 1 MB by default (`serverActions.bodySizeLimit`); it is about 52 KB today.
 - The save rules apply only when saving, never when reading, so tightening them cannot make a stored revision unreadable.
-  Today there is one: an image must be a site path or a file in the site's Blob store (host `<store id>.public.blob.vercel-storage.com`, from `BLOB_STORE_ID` or else the store id in `BLOB_READ_WRITE_TOKEN`); `/uploads/...` only where local uploads are stored.
+  Today there is one: an image must be a site path or a file in the site's Blob store (host `<store id>.public.blob.vercel-storage.com`, from `BLOB_STORE_ID` or else the store id in `BLOB_READ_WRITE_TOKEN`).
+  `/uploads/...` is allowed only where local uploads are stored and only when `DATABASE_URL` points at this machine (`localhost`, `127.0.0.1` or `::1`), so a local run pointed at a remote database cannot save paths that exist on one laptop.
   Capacity limits (how many roles fit, how long a text may be) belong there too.
 - Restoring saves an old revision again as a new one; it checks the schema only, not the save rules.
 - After a save or a restore, the editor makes a second call, `awaitPublished`, that requests the four pages at the fixed origin until each states the new revision (up to 30 seconds).

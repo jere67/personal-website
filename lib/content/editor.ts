@@ -12,12 +12,12 @@ import 'server-only';
 import { BUNDLED_CONTENT } from '@/data/content';
 import { ROUTES, pathOf } from '@/lib/assets';
 import { getStore, revalidateContent } from './index';
-import { pathOf as issuePath, saveIssues, saveRulesOf, type Issue } from './limits';
+import { pathOf as issuePath, saveIssues, saveRulesOf, type Issue, type SaveRules } from './limits';
 import { waitForRevision } from './publish';
 import { contentSchema } from './schema';
 import { StaleBaseError, UnknownRevisionError, type RevisionSummary } from './store';
 
-export type { Issue, RevisionSummary };
+export type { Issue, RevisionSummary, SaveRules };
 
 export type EditorState =
   | { database: 'none' }
@@ -65,6 +65,15 @@ const describe = (error: unknown) => (error instanceof Error ? error.message : S
 function databaseFailure(error: unknown): Failure {
   console.error('Editor: the content database failed.', error);
   return { ok: false, error: 'database', message: `The content database could not be used: ${describe(error)}` };
+}
+
+/**
+ * The save rules of this deployment. Also handed to the editor's browser side, which checks a draft against the
+ * same rules as the owner types; nothing in them is secret (the Blob host is in every uploaded image's address).
+ */
+export function currentSaveRules(): SaveRules {
+  const { BLOB_STORE_ID, BLOB_READ_WRITE_TOKEN, VERCEL, DATABASE_URL } = process.env;
+  return saveRulesOf({ BLOB_STORE_ID, BLOB_READ_WRITE_TOKEN, VERCEL, DATABASE_URL });
 }
 
 const schemaIssues = (content: unknown): Issue[] => {
@@ -139,10 +148,7 @@ export async function saveDocument(input: { json: unknown; base: unknown; note: 
     return { ok: false, error: 'invalid', issues: [{ path: '', message: `Not valid JSON: ${describe(error)}` }] };
   }
   // The schema and the save rules together, so every problem is listed at once.
-  const issues = saveIssues(
-    document,
-    saveRulesOf({ BLOB_STORE_ID: process.env.BLOB_STORE_ID, BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN, VERCEL: process.env.VERCEL }),
-  );
+  const issues = saveIssues(document, currentSaveRules());
   if (issues.length) return { ok: false, error: 'invalid', issues };
   const parsed = contentSchema.parse(document);
 

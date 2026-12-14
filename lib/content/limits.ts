@@ -27,19 +27,37 @@ export interface SaveRules {
 /** The path prefix of uploads stored on local disk (lib/images/storage.ts). */
 export const LOCAL_UPLOADS_PREFIX = '/uploads';
 
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+
+/**
+ * Whether a Postgres connection string points at this machine. The host is the URL's, unless a `host` query
+ * parameter names another (node-postgres follows libpq there). Anything that cannot be read as a loopback host
+ * (a missing or unparsable string, a socket path, a remote host, `localhost.example.com`) counts as not local.
+ */
+export function isLoopbackDatabase(url: string | undefined): boolean {
+  if (!url || !URL.canParse(url)) return false;
+  const parsed = new URL(url);
+  const host = (parsed.searchParams.get('host') ?? parsed.hostname).toLowerCase();
+  return LOOPBACK_HOSTS.has(host);
+}
+
 /**
  * The rules for this environment. The Blob store's public host is `<store id>.public.blob.vercel-storage.com`
  * (how @vercel/blob builds its URLs). The store id comes from BLOB_STORE_ID, which Vercel sets when the store is
  * connected to the project, or else from the read-write token, which carries it (`vercel_blob_rw_<id>_<secret>`,
- * read the way @vercel/blob reads it). Local uploads are allowed only where they are stored: off Vercel and
- * without a Blob token.
+ * read the way @vercel/blob reads it).
+ *
+ * Local uploads are allowed only where they are stored (off Vercel, without a Blob token) and only into a database
+ * on the same machine: a local run pointed at the production database must not save paths that exist on one laptop.
  */
-export function saveRulesOf(env: Partial<Record<'BLOB_STORE_ID' | 'BLOB_READ_WRITE_TOKEN' | 'VERCEL', string | undefined>>): SaveRules {
+export function saveRulesOf(
+  env: Partial<Record<'BLOB_STORE_ID' | 'BLOB_READ_WRITE_TOKEN' | 'VERCEL' | 'DATABASE_URL', string | undefined>>,
+): SaveRules {
   const fromToken = env.BLOB_READ_WRITE_TOKEN?.split('_')[3];
   const storeId = (env.BLOB_STORE_ID || fromToken || '').replace(/^store_/, '').toLowerCase();
   return {
     imageHosts: storeId ? [`${storeId}.public.blob.vercel-storage.com`] : [],
-    localUploads: !env.VERCEL && !env.BLOB_READ_WRITE_TOKEN,
+    localUploads: !env.VERCEL && !env.BLOB_READ_WRITE_TOKEN && isLoopbackDatabase(env.DATABASE_URL),
   };
 }
 
@@ -69,7 +87,9 @@ export function saveIssues(content: unknown, rules: SaveRules): Issue[] {
   const image = imageUrl.refine((url) => allowedImage(url, rules), {
     message:
       'Images must be site paths (/space/...) or files uploaded through the editor' +
-      (rules.localUploads ? '' : ' (/uploads/... files exist only on the machine they were uploaded on)'),
+      (rules.localUploads
+        ? ''
+        : ' (/uploads/... files exist only on the machine they were uploaded on, so they can be saved only into a database on that machine)'),
   });
   const result = defineContentSchema(image).safeParse(content);
   return result.success ? [] : result.error.issues.map((issue) => ({ path: pathOf(issue.path), message: issue.message }));
