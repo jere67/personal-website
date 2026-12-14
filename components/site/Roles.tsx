@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { Role } from '@/data/content';
+import type { Role } from '@/lib/content/schema';
 import { Logo } from './Img';
 import { Brackets } from './Marks';
 import { DateCell, RoleCell, RolesHead } from './RoleCells';
@@ -13,7 +13,7 @@ function RoleDetail({ role }: { role: Role }) {
       <h2 className="sr">Selected role</h2>
       <div className="role-detail plate" id="roleDetail" aria-live="polite">
         <div className="rd-head">
-          <Logo name={role.logo} large />
+          <Logo src={role.logo} large />
           <div>
             <h3>{role.org}</h3>
             <p className="rd-role">{[role.role, role.team].filter(Boolean).join(', ')}</p>
@@ -49,7 +49,7 @@ export function Roles({ roles }: { roles: Role[] }) {
                 <DateCell role={role} />
                 <th scope="row" role="rowheader">
                   <button type="button" className="org" aria-pressed={i === chosen} aria-controls="roleDetail">
-                    <Logo name={role.logo} /><span>{role.org}</span>
+                    <Logo src={role.logo} /><span>{role.org}</span>
                   </button>
                 </th>
                 <RoleCell role={role} />

@@ -533,7 +533,9 @@ html[data-hold] .loadslot { opacity: 1; visibility: visible; }
 .skills li { display: inline-flex; align-items: center; gap: 0.9rem; font-size: 1.45rem; line-height: 1; color: #d5d8d6; white-space: nowrap; }
 /* The icons are one sprite sheet (9 columns): one request instead of one per skill. */
 .skills .ti { flex: none; width: 2.8rem; height: 2.8rem; border-radius: 0.5rem; background-color: #fff; }
-.skills .ti { background-image: url('/space/v1/img/tech-sprite.webp'); background-size: 900% auto; background-position: calc(var(--c) * -2.8rem) calc(var(--r) * -2.8rem); }
+.skills i.ti { background-image: url('/space/v1/img/tech-sprite.webp'); background-size: 900% auto; background-position: calc(var(--c) * -2.8rem) calc(var(--r) * -2.8rem); }
+/* A skill added after the sprite was built has an image of its own, drawn in the same tile. */
+.skills img.ti { object-fit: contain; }
 
 /* Logo tiles: every mark sits on the same small rounded square, so the column reads as one set. */
 .logo { flex: none; display: inline-block; width: 3.4rem; height: 3.4rem; border-radius: 0.6rem; object-fit: cover; background: #fff; vertical-align: middle; }

@@ -2,7 +2,7 @@
 const nextConfig = {
   // The repo lives inside a workspace that has its own package-lock.json; pin the root here.
   turbopack: {
-    root: __dirname,
+    root: import.meta.dirname,
   },
   async headers() {
     return [
@@ -16,4 +16,4 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+export default nextConfig;

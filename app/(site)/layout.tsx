@@ -1,17 +1,19 @@
 import { Scene } from '@/components/site/Scene';
 import { SiteHeader } from '@/components/site/SiteHeader';
+import { getContent } from '@/lib/content';
 import { PREPAINT } from '@/lib/prepaint';
 
 /**
  * The frame around the four pages: the canvas the scene is drawn on, the top bar, the station rail, and the
  * loading readout. The scene engine (lib/descent/engine.js) finds these by id.
  */
-export default function SiteLayout({ children }: { children: React.ReactNode }) {
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const { site } = await getContent();
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: PREPAINT }} />
       <div id="stage" />
-      <SiteHeader />
+      <SiteHeader site={site} />
       {children}
       {/* Filled by the scene engine: one link per station of the page on show. */}
       <nav className="rail" id="rail" aria-label="Sections" />

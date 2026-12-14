@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { Project } from '@/data/content';
-import { IMG } from '@/lib/assets';
+import type { Project, ProjectCategory } from '@/lib/content/schema';
 import { Img } from './Img';
 import { Arrow, ArrowOut, Brackets } from './Marks';
 import { Station } from './Station';
@@ -53,7 +52,7 @@ function Category({ name, projects, first, onOpen }: { name: string; projects: P
           <li key={project.title} hidden={Math.floor(i / PER_PAGE) !== page}>
             <button type="button" className="pcard plate" onClick={() => onOpen(project)}>
               <span className="shot">
-                <Img file={`projects/${project.img}.webp`} alt="" fetchPriority={first ? undefined : 'low'} />
+                <Img src={project.image.thumb} alt="" fetchPriority={first ? undefined : 'low'} />
               </span>
               <span className="pc-t">{project.title}</span>
               <span className="stack">{project.tech.slice(0, 3).join(' / ')}</span>
@@ -97,8 +96,11 @@ async function closeDialog(dialog: HTMLDialogElement) {
   dialog.close();
 }
 
-/** The project detail, in a modal dialog. `shown` is a fresh object for every opening, so the same card can open twice. */
-function ProjectDialog({ shown }: { shown: { project: Project } | null }) {
+/** What the dialog shows: a fresh object for every opening, so the same card can open twice. */
+type Shown = { project: Project; category: string };
+
+/** The project detail, in a modal dialog. */
+function ProjectDialog({ shown }: { shown: Shown | null }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   // The card's thumbnail is already cached, so it shows at once; the large image replaces it once decoded.
@@ -108,12 +110,12 @@ function ProjectDialog({ shown }: { shown: { project: Project } | null }) {
   useEffect(() => {
     if (!shown) return;
     if (!dialog.current?.open) dialog.current?.showModal();
-    const { img } = shown.project;
+    const src = shown.project.image.large;
     const large = new Image();
     large.decoding = 'async';
-    large.src = `${IMG}projects/${img}-lg.webp`;
+    large.src = src;
     let current = true;
-    large.decode().then(() => { if (current) setSharp(img); }, () => {}); // on failure the thumbnail stays
+    large.decode().then(() => { if (current) setSharp(src); }, () => {}); // on failure the thumbnail stays
     return () => { current = false; };
   }, [shown]);
 
@@ -159,12 +161,12 @@ function ProjectDialog({ shown }: { shown: { project: Project } | null }) {
         <button type="button" className="pdlg-x" onClick={() => dialog.current && closeDialog(dialog.current)}>Close</button>
         <figure className="pdlg-shot">
           {project && (
-            <Img file={`projects/${project.img}${sharp === project.img ? '-lg' : ''}.webp`} alt="" width={project.w} height={project.h} loading="eager" />
+            <Img src={sharp === project.image.large ? project.image.large : project.image.thumb} alt="" width={project.image.w} height={project.image.h} loading="eager" />
           )}
         </figure>
         <div className="pdlg-body" data-own-scroll ref={body}>
           <h2 id="pdlg-t">{project?.title}</h2>
-          <p className="lab">{project?.category}</p>
+          <p className="lab">{shown?.category}</p>
           <p className="pdlg-text">{project?.body || project?.summary}</p>
           <p className="stack">{project?.tech.join(' / ')}</p>
           <p className="pdlg-links">
@@ -180,14 +182,14 @@ function ProjectDialog({ shown }: { shown: { project: Project } | null }) {
 }
 
 /** Projects: one station per category, over Jupiter. */
-export function ProjectsPage({ categories, projects }: { categories: string[]; projects: Project[] }) {
-  const [shown, setShown] = useState<{ project: Project } | null>(null);
+export function ProjectsPage({ title, categories }: { title: string; categories: ProjectCategory[] }) {
+  const [shown, setShown] = useState<Shown | null>(null);
   return (
-    <main id="projects" data-page="projects">
-      {categories.map((name, k) => (
+    <main id="projects" data-page="projects" data-title={title}>
+      {categories.map(({ name, items }, k) => (
         <Station key={name} id={`projects-${k}`} label={name} side="left grid">
           {k === 0 && <h1 className="pt">Projects</h1>}
-          <Category name={name} projects={projects.filter((p) => p.category === name)} first={k === 0} onOpen={(project) => setShown({ project })} />
+          <Category name={name} projects={items} first={k === 0} onOpen={(project) => setShown({ project, category: name })} />
         </Station>
       ))}
       <ProjectDialog shown={shown} />

@@ -1,4 +1,4 @@
-import type { Role } from '@/data/content';
+import type { Role } from '@/lib/content/schema';
 
 /** The date cell shared by the Home and Experience tables. */
 export function DateCell({ role }: { role: Role }) {

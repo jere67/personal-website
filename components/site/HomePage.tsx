@@ -1,5 +1,4 @@
-import { HOME, PHOTOS, ROLES, SELECTED_WORK, SITE } from '@/data/content';
-import { IMG } from '@/lib/assets';
+import type { Content, Role, Site } from '@/lib/content/schema';
 import { CopyEmail } from './CopyEmail';
 import { Img, Logo } from './Img';
 import { Arrow, ArrowOut, Brackets } from './Marks';
@@ -13,21 +12,21 @@ const pad = (n: number) => String(n).padStart(2, '0');
  * Home: four stations down the Moon. Each station is a `.snap` section holding one `.panel`; the scene engine
  * fades the panels with the camera (lib/descent/engine.js), and fills the carousel's thumbnail strip.
  */
-export function HomePage() {
+export function HomePage({ title, site, home, roles }: { title: string; site: Site; home: Content['home']; roles: Role[] }) {
   return (
-    <main id="home" data-page="home">
+    <main id="home" data-page="home" data-title={title}>
       <section className="snap" id="approach" data-label="Top" aria-labelledby="name">
         <div className="panel" data-panel="0">
           <figure className="portrait">
-            <Img file="portrait_circle.webp" alt={`Portrait of ${SITE.name}`} width={589} height={640} loading="eager" fetchPriority="high" />
+            <Img src={home.portrait.src} alt={`Portrait of ${site.name}`} width={home.portrait.w} height={home.portrait.h} loading="eager" fetchPriority="high" />
           </figure>
-          <Signature />
+          <Signature name={site.name} />
         </div>
         <div className="name-layer" id="nameLayer">
           <div className="name-rot" id="nameRot">
             <div className="name-unrot" id="nameUnrot">
               <div className="name-view">
-                <div className="name-box"><h1 id="name">{SITE.name}</h1></div>
+                <div className="name-box"><h1 id="name">{site.name}</h1></div>
               </div>
             </div>
           </div>
@@ -36,7 +35,7 @@ export function HomePage() {
 
       <section className="snap" id="log" data-label="Experience" aria-labelledby="h-log">
         <div className="panel" data-panel="1">
-          <p className="desc">{HOME.bio}</p>
+          <p className="desc">{home.bio}</p>
           <div className="ledger">
             <div className="head">
               <h2 id="h-log">Experience</h2>
@@ -44,11 +43,11 @@ export function HomePage() {
             <table aria-label="Experience" role="table">
               <RolesHead />
               <tbody role="rowgroup">
-                {ROLES.map((role) => (
+                {roles.map((role) => (
                   <tr key={role.org} role="row">
                     <DateCell role={role} />
                     <th scope="row" role="rowheader">
-                      <div className="org"><Logo name={role.logo} deferred /><span>{role.org}</span></div>
+                      <div className="org"><Logo src={role.logo} deferred /><span>{role.org}</span></div>
                     </th>
                     <RoleCell role={role} />
                   </tr>
@@ -64,7 +63,7 @@ export function HomePage() {
         <div className="panel" data-panel="2">
           <section className="mag" id="mag" aria-roledescription="carousel" aria-label="Photographs">
             <div className="mag-bar">
-              <p className="mag-count" aria-live="polite">Frame <span id="frameNo">01</span>{`/${pad(PHOTOS.length)}`}</p>
+              <p className="mag-count" aria-live="polite">Frame <span id="frameNo">01</span>{`/${pad(home.photos.length)}`}</p>
               <button type="button" className="icon" id="magPrev" aria-label="Previous frame">
                 <svg viewBox="0 0 16 10" aria-hidden="true"><path d="M16 5H2M6 1L2 5l4 4" /></svg>
               </button>
@@ -75,9 +74,9 @@ export function HomePage() {
             <div className="mag-frame">
               <div className="mag-clip">
                 <ul className="mag-track" id="magTrack">
-                  {PHOTOS.map((photo, i) => (
-                    <li key={photo.file} className={photo.tall ? 'tall' : undefined}>
-                      <Img file={`photos/${photo.file}.webp`} data-thumb={`${IMG}photos/${photo.thumb}.webp`} alt={`Photograph ${i + 1} of ${PHOTOS.length}`} deferred />
+                  {home.photos.map((photo, i) => (
+                    <li key={photo.src} className={photo.tall ? 'tall' : undefined}>
+                      <Img src={photo.src} data-thumb={photo.thumb} alt={`Photograph ${i + 1} of ${home.photos.length}`} deferred />
                     </li>
                   ))}
                 </ul>
@@ -91,8 +90,8 @@ export function HomePage() {
           <section className="projects" aria-labelledby="h-work">
             <h2 id="h-work">Selected work</h2>
             <ul className="plates">
-              {SELECTED_WORK.map((work) => {
-                const shot = <Img file={`${work.img}.webp`} alt="" width={work.w} height={work.h} deferred />;
+              {home.selectedWork.map((work) => {
+                const shot = <Img src={work.image.src} alt="" width={work.image.w} height={work.image.h} deferred />;
                 return (
                   <li key={work.title} className="pplate">
                     {work.link
@@ -119,14 +118,14 @@ export function HomePage() {
           <div className="contact">
             <h2 id="h-contact">Contact</h2>
             <ul className="linkrows">
-              {SITE.profiles.map((p) => (
+              {site.profiles.map((p) => (
                 <li key={p.name}>
                   <a href={p.url} rel="me"><span className="lr-name">{p.name}</span><span className="lr-handle">{p.handle}</span></a>
                 </li>
               ))}
               <li>
-                <a href={`mailto:${SITE.email}`}><span className="lr-name">Email</span><span className="lr-handle">{SITE.email}</span></a>
-                <CopyEmail email={SITE.email} />
+                <a href={`mailto:${site.email}`}><span className="lr-name">Email</span><span className="lr-handle">{site.email}</span></a>
+                <CopyEmail email={site.email} />
               </li>
             </ul>
           </div>
