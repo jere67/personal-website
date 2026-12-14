@@ -22,6 +22,11 @@ export type SaveState =
 
 const list = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 
+/** The pages awaitPublished reports by address, named the way the owner knows them. */
+const PAGE_NAMES: Record<string, string> = { '/': 'Home', '/about': 'About', '/projects': 'Projects', '/experience': 'Experience' };
+const pagesNamed = (paths: string[]) =>
+  paths.length ? `the ${list(paths.map((path) => PAGE_NAMES[path] ?? path))} ${paths.length === 1 ? 'page' : 'pages'}` : 'the pages';
+
 export function SaveBar({
   state,
   dirty,
@@ -172,7 +177,7 @@ function Status({
       tone = 'warn';
       body = (
         <span>
-          Saved as version {state.revision.id}, but {state.pending.length ? list(state.pending) : 'the pages'} did not show it within 30
+          Saved as version {state.revision.id}, but {pagesNamed(state.pending)} did not show it within 30
           seconds. It is stored safely and the pages usually catch up within a minute: reload them to check. If they still show the old
           content after that, save again.
         </span>
