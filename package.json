@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "check": "node scripts/check-content.ts",
     "test": "node --test \"test/**/*.test.ts\"",
-    "db:dev": "pglite-server --db=.data/pglite --port=54320 --max-connections=16",
+    "db:dev": "pglite-server --db=.pglite --port=54320 --max-connections=16",
     "db:setup": "node --env-file-if-exists=.env.local scripts/db-setup.ts",
     "db:seed": "node --env-file-if-exists=.env.local scripts/db-seed.ts"
   },
