@@ -1,7 +1,7 @@
 'use client';
 // An image field: the current picture, and a place to choose or drop a new one. The new file is made small enough
 // to send when it is too large (upload.ts), sent with its progress shown, and its value replaces the field's.
-import { useContext, useState, type DragEvent } from 'react';
+import { useContext, useEffect, useRef, useState, type DragEvent } from 'react';
 import type { ImageKind } from '@/lib/images/kinds';
 import type { ImageShape, ItemSpec } from '@/lib/editor/spec';
 import { ActionsContext, ProblemsContext, useProblems } from './context';
@@ -63,6 +63,19 @@ export function ImageControl({
   const problems = useProblems(path, true);
   const [progress, setProgress] = useState<Progress>({ phase: 'idle' });
   const [over, setOver] = useState(false);
+  // An upload takes a while, and the item may move meanwhile (reordered, or its project moved to another category):
+  // the image goes to wherever the field is when it arrives, or nowhere if the field is gone.
+  const latest = useRef(onChange);
+  const mounted = useRef(false);
+  useEffect(() => {
+    latest.current = onChange;
+  });
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   // Adding to a list, or uploading in place of another choice (a skill's tile), shows no current picture.
   const showNow = !multiple && value !== undefined;
   const src = showNow ? imageSrc(shape, value) : '';
@@ -78,7 +91,8 @@ export function ImageControl({
         const blob = await fitForUpload(file, kind);
         setProgress({ phase: 'sending', name: file.name, share: 0, done: i, of: chosen.length });
         const next = await uploadImage(blob, kind, (share) => setProgress({ phase: 'sending', name: file.name, share, done: i, of: chosen.length }));
-        onChange([next]);
+        if (!mounted.current) return;
+        latest.current([next]);
       }
       setProgress({ phase: 'idle' });
     } catch (error) {

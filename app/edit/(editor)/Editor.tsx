@@ -7,13 +7,14 @@ import { saveIssues, type Issue, type SaveRules } from '@/lib/content/limits';
 import type { Content } from '@/lib/content/schema';
 import type { RevisionSummary } from '@/lib/content/store';
 import { shapeProblems } from '@/lib/editor/check';
-import { moveToList, parsePath, pathText, setIn, updateList, type Path } from '@/lib/editor/doc';
+import { getIn, moveToList, parsePath, pathText, setIn, updateList, type Path } from '@/lib/editor/doc';
 import { clearDraft, draftToOffer, readDrafts, writeDraft, type Draft } from '@/lib/editor/drafts';
 import { overflowText, type Overflow, type Place } from '@/lib/editor/preview';
 import { EDITOR_PAGES, projectDetailOf, screenAt, screenOf, screenTitle, type PageSpec } from '@/lib/editor/spec';
 import { awaitPublished, listHistory, loadEditorState, readRevision, restoreRevision, saveContent, signOut } from '../actions';
 import { ActionsContext, ProblemsContext, type Actions, type Problems } from './context';
 import { DraftDialog } from './DraftDialog';
+import { idOf } from './frame';
 import { FormPane } from './FormPane';
 import { History, type HistoryList } from './History';
 import { PreviewPane, usePreview, type Device } from './Preview';
@@ -52,6 +53,22 @@ export interface EditorProps {
 
 const SIGN_IN = '/api/auth/github';
 const serialize = (content: unknown) => `${JSON.stringify(content, null, 2)}\n`;
+
+/**
+ * A change that cannot apply (its field is gone: an item removed while its image was uploading) leaves the draft as
+ * it is, rather than taking the editor down.
+ */
+function safely<T>(current: T, change: () => T): T {
+  try {
+    return change();
+  } catch (error) {
+    console.warn('Editor: a change was dropped because its field no longer exists.', error);
+    return current;
+  }
+}
+
+/** The tab for a path the field map does not place (a problem with the whole list of categories). */
+const TAB_OF: Record<string, Tab> = { site: 'site', home: 'home', about: 'about', facts: 'about', projects: 'projects', experience: 'experience' };
 const noSubscription = () => () => {};
 const NARROW = '(max-width: 900px)';
 const subscribeNarrow = (change: () => void) => {
@@ -95,18 +112,27 @@ export function Editor(props: EditorProps) {
   const [storageRefused, setStorageRefused] = useState(false);
 
   const docText = useMemo(() => JSON.stringify(doc), [doc]);
+  // The newest draft, for event handlers that need it outside a render.
+  const docRef = useRef(doc);
+  useEffect(() => {
+    docRef.current = doc;
+  }, [doc]);
   const dirty = docText !== loaded.compact;
   const canSave = props.database === 'ok' && !broken.length;
 
-  // What the preview shows: a version from the history while one is on show, otherwise the draft.
-  const shown = viewing?.content ?? doc;
+  // What the preview and the forms show: a version from the history while one is on show, otherwise the draft.
+  // Nothing when the draft does not have the shape the pages need (the newest version is broken): the pages could
+  // not render it, and the forms do not open it.
+  const shown: Content | null = viewing?.content ?? (broken.length ? null : doc);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const preview = usePreview(frameRef, shown, firstPlace('home')!);
 
   // Problems are worked out from a deferred copy of the draft, so that typing never waits for them.
   const deferred = useDeferredValue(doc);
   const clientIssues = useMemo(() => (broken.length ? [] : saveIssues(deferred, saveRules)), [deferred, saveRules, broken.length]);
-  const issues = serverIssues.length ? serverIssues : clientIssues;
+  // The same problems keep the same list, so that the controls showing them do not all redraw on every keystroke.
+  const issuesKey = JSON.stringify(serverIssues.length ? serverIssues : clientIssues);
+  const issues = useMemo<Issue[]>(() => JSON.parse(issuesKey), [issuesKey]);
 
   // A draft kept in this browser, offered once per load: read on the client only, after the first render.
   const client = useSyncExternalStore(noSubscription, isClient, isServer);
@@ -140,6 +166,21 @@ export function Editor(props: EditorProps) {
     document.title = dirty ? 'Editor (unsaved changes)' : 'Editor';
   }, [dirty]);
 
+  // A file dropped anywhere but on an image field would open in the tab, in place of the editor.
+  useEffect(() => {
+    const guard = (event: DragEvent) => {
+      if (event.defaultPrevented || !event.dataTransfer?.types.includes('Files')) return;
+      event.preventDefault();
+      if (event.type === 'dragover') event.dataTransfer.dropEffect = 'none';
+    };
+    window.addEventListener('dragover', guard);
+    window.addEventListener('drop', guard);
+    return () => {
+      window.removeEventListener('dragover', guard);
+      window.removeEventListener('drop', guard);
+    };
+  }, []);
+
   // ---------------------------------------------------------------------------------------------------------------
   // The actions every control uses. Stable: they change the draft through functional updates only.
   // ---------------------------------------------------------------------------------------------------------------
@@ -151,18 +192,20 @@ export function Editor(props: EditorProps) {
   const actions = useMemo<Actions>(
     () => ({
       set(path: Path, value: unknown) {
-        setDoc((current) => setIn(current, path, value));
+        setDoc((current) => safely(current, () => setIn(current, path, value)));
         edited();
       },
       list(path: Path, change: (list: unknown[]) => void) {
-        setDoc((current) => updateList(current, path, change));
+        setDoc((current) => safely(current, () => updateList(current, path, change)));
         edited();
       },
       moveTo(from: Path, to: Path) {
-        setDoc((current) => moveToList(current, from, to));
+        // Where the project lands: the end of the other category. Opened there, with focus on it.
+        const landing = [...to, (getIn(docRef.current, to) as unknown[] | undefined)?.length ?? 0];
+        setDoc((current) => safely(current, () => moveToList(current, from, to)));
         edited();
-        const index = to[2] as number;
-        show({ page: 'projects', station: index });
+        setReveal({ path: pathText([...landing, 'category']), at: performance.now() });
+        show({ page: 'projects', station: to[2] as number }, null);
       },
       focus(path: Path) {
         const found = screenOf(path);
@@ -179,23 +222,23 @@ export function Editor(props: EditorProps) {
 
   const tileNames = useMemo(() => {
     const names = new Map<number, string[]>();
-    for (const group of shown.experience.skills) {
+    for (const group of shown?.experience.skills ?? []) {
       for (const skill of group.items) if ('tile' in skill.icon) names.set(skill.icon.tile, [...(names.get(skill.icon.tile) ?? []), skill.name]);
     }
     return names;
-  }, [shown.experience.skills]);
+  }, [shown?.experience.skills]);
 
   const problems = useMemo<Problems>(
     () => ({
       issues: viewing ? [] : issues,
       shown: (path: string) =>
         submitted || touched.has(path) || [...touched].some((t) => t.startsWith(`${path}.`) || t.startsWith(`${path}[`)),
-      categories: shown.projects.categories.map((category) => category.name),
+      categories: shown?.projects.categories.map((category) => category.name) ?? [],
       readOnly: !!viewing || (!canSave && props.database === 'ok'),
       tileNames,
       reveal,
     }),
-    [issues, submitted, touched, shown.projects.categories, viewing, tileNames, canSave, props.database, reveal],
+    [issues, submitted, touched, shown?.projects.categories, viewing, tileNames, canSave, props.database, reveal],
   );
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -212,7 +255,8 @@ export function Editor(props: EditorProps) {
   const jumpTo = useCallback(
     (path: string) => {
       const found = screenOf(parsePath(path));
-      if (found) setTab(found.page.id);
+      const nextTab = found?.page.id ?? TAB_OF[String(parsePath(path)[0])];
+      if (nextTab) setTab(nextTab);
       setSide('edit');
       setReveal({ path, at: performance.now() });
       if (found?.screen.place) show(found.screen.place, projectDetailOf(parsePath(path)));
@@ -365,7 +409,7 @@ export function Editor(props: EditorProps) {
   // Where the preview is, in words, and the screen the forms mark as on show.
   const at = preview.state.at;
   const atScreen = at ? screenAt(at) : null;
-  const atLabel = at ? `${EDITOR_PAGES.find((page) => page.id === at.page)?.title}, screen ${at.station + 1}${atScreen ? `: ${screenTitle(atScreen.screen, shown)}` : ''}` : '';
+  const atLabel = at && shown ? `${EDITOR_PAGES.find((page) => page.id === at.page)?.title}, screen ${at.station + 1}${atScreen ? `: ${screenTitle(atScreen.screen, shown ?? doc)}` : ''}` : '';
   const overflow: Overflow[] = useMemo(
     () => (viewing ? [] : [...(preview.state.overflow.frame ?? []), ...(preview.state.overflow.flow ?? [])]),
     [preview.state.overflow, viewing],
@@ -381,7 +425,7 @@ export function Editor(props: EditorProps) {
         for (let length = path.length; length > 0; length--) {
           const text = pathText(path.slice(0, length));
           const target =
-            document.getElementById(`f-${text.replace(/[^a-zA-Z0-9]+/g, '-')}`) ??
+            document.getElementById(idOf(text)) ??
             document.querySelector<HTMLElement>(`[data-path="${CSS.escape(text)}"], [data-item="${CSS.escape(text)}"]`);
           if (!target || target.closest('[hidden]')) continue;
           target.scrollIntoView({ block: 'center' });
@@ -394,10 +438,13 @@ export function Editor(props: EditorProps) {
     return () => cancelAnimationFrame(frame);
   }, [reveal]);
 
-  const formsRef = useRef<HTMLDivElement>(null);
   const page = EDITOR_PAGES.find((p) => p.id === tab);
 
-  const previewNotice = viewing ? (
+  const previewNotice = !shown ? (
+    <p className="ed-preview-note warn" role="status">
+      The newest version cannot be shown. Look at an earlier one in the history.
+    </p>
+  ) : viewing ? (
     <p className="ed-preview-note" role="status">
       Showing version {viewing.revision.id}{viewing.content ? '' : ', which cannot be shown: it does not have the shape the pages need'}.
       <button type="button" className="ed-link" onClick={() => setViewing(null)}>Back to your draft</button>
@@ -434,7 +481,7 @@ export function Editor(props: EditorProps) {
 
           <div className="ed-body">
             <div className="ed-left">
-              <div className="ed-forms" ref={formsRef}>
+              <div className="ed-forms">
                 {props.database === 'none' && (
                   <p className="ed-banner" role="status">
                     No content database is set up here, so changes cannot be saved. You can still try them in the preview.
@@ -458,8 +505,8 @@ export function Editor(props: EditorProps) {
                     onClose={() => setViewing(null)}
                     onRestore={restore}
                   />
-                ) : page ? (
-                  <FormPane page={page} doc={shown} at={at} overflow={overflow} reveal={reveal} viewing={viewing} onShow={(place) => show(place)} onBack={() => setViewing(null)} />
+                ) : page && shown ? (
+                  <FormPane page={page} doc={shown} at={at} overflow={overflow} viewing={viewing} onShow={(place) => show(place)} onBack={() => setViewing(null)} />
                 ) : null}
               </div>
               {props.database === 'ok' && !broken.length && (

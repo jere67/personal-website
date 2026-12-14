@@ -254,6 +254,7 @@ test('a problem says where it is in the owner\'s words', () => {
   assert.deepEqual(names('projects.categories[1].items[0].tech[2]'), ['Projects', doc.projects.categories[1].name, 'Projects', doc.projects.categories[1].items[0].title, 'Built with']);
   assert.deepEqual(names('experience.skills[0].items[1].icon.tile'), ['Experience', 'Skills', 'Groups', doc.experience.skills[0].items[0] && doc.experience.skills[0].group, 'Skills', doc.experience.skills[0].items[1].name, 'Icon']);
   assert.deepEqual(names('projects.categories'), []);
+  assert.deepEqual(names('experience.roles[99].logo'), ['Experience', 'Roles'], 'an item since removed');
 });
 
 // ---------------------------------------------------------------------------------------------------------------

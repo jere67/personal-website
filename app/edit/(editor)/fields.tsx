@@ -3,7 +3,7 @@
 // of the draft and writes a new value only when the owner changes it (lib/editor/values.ts), so a document passes
 // through the forms unchanged. Lists add, remove (with undo) and reorder their items; a project can move to
 // another category.
-import { memo, useContext, useId, useState, useSyncExternalStore } from 'react';
+import { createContext, memo, useContext, useId, useState, useSyncExternalStore } from 'react';
 import { getIn, insertAt, moveItem, parsePath, pathText, removeAt, type Path } from '@/lib/editor/doc';
 import { fieldPath, type Field, type ItemSpec } from '@/lib/editor/spec';
 import { inputOf, tagsOf, valueOf } from '@/lib/editor/values';
@@ -177,9 +177,16 @@ function TagsControl({ field, path, value }: { field: Extract<Field, { kind: 'ta
   );
 }
 
+/**
+ * For a field that takes its item out of its list (a project moving to another category): the list forgets the
+ * item first, so that the items left keep their open state.
+ */
+const LeaveContext = createContext<(() => void) | null>(null);
+
 /** A project's category: choosing another moves the project there (to the end of its list). */
 function CategoryControl({ path }: { path: string }) {
   const actions = useActions();
+  const leave = useContext(LeaveContext);
   const { categories, readOnly } = useContext(ProblemsContext);
   const at = parsePath(path); // projects.categories[k].items[i]
   const current = at[2] as number;
@@ -193,7 +200,10 @@ function CategoryControl({ path }: { path: string }) {
         disabled={readOnly}
         aria-describedby={`${id}-hint`}
         onFocus={() => actions.focus(at)}
-        onChange={(event) => actions.moveTo(at, ['projects', 'categories', Number(event.target.value), 'items'])}
+        onChange={(event) => {
+          leave?.();
+          actions.moveTo(at, ['projects', 'categories', Number(event.target.value), 'items']);
+        }}
       >
         {categories.map((name, k) => <option key={k} value={k}>{name || `Category ${k + 1}`}</option>)}
       </select>
@@ -335,6 +345,7 @@ function ListControl({ field, path, value }: { field: Extract<Field, { kind: 'li
                 onToggle={() => toggle(key)}
                 onMove={(to) => move(i, to)}
                 onRemove={() => remove(i)}
+                onLeave={() => edit((k) => void k.splice(i, 1))}
               />
             );
           })}
@@ -369,6 +380,7 @@ const ListItem = memo(function ListItem({
   onToggle,
   onMove,
   onRemove,
+  onLeave,
 }: {
   item: ItemSpec;
   path: string;
@@ -383,8 +395,12 @@ const ListItem = memo(function ListItem({
   onToggle: () => void;
   onMove: (to: number) => void;
   onRemove: () => void;
+  onLeave: () => void;
 }) {
   const bodyId = useId();
+  // An item's fields are drawn the first time it opens, and kept after (an upload in it carries on when it closes).
+  const [drawn, setDrawn] = useState(open);
+  if (open && !drawn) setDrawn(true);
   const problems = useProblems(path, true);
   const image = imagePreviewOf(item, value);
   return (
@@ -420,7 +436,11 @@ const ListItem = memo(function ListItem({
         )}
       </div>
       <div className="ed-item-body" id={bodyId} hidden={!open}>
-        <Fields fields={item.fields} base={path} value={value} />
+        {drawn && (
+          <LeaveContext value={onLeave}>
+            <Fields fields={item.fields} base={path} value={value} />
+          </LeaveContext>
+        )}
       </div>
     </li>
   );
@@ -485,10 +505,7 @@ function ImageField({ field, path, value }: { field: Extract<Field, { kind: 'ima
       shape={field.shape}
       value={value}
       onFocus={() => actions.focus(at)}
-      onChange={([next]) => {
-        // A photo keeps the "upright" choice the owner made, unless the new picture says otherwise.
-        actions.set(at, next);
-      }}
+      onChange={([next]) => actions.set(at, next)}
     />
   );
 }

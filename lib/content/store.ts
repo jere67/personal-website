@@ -189,7 +189,7 @@ export function createPostgresStore(connectionString: string): ContentStore {
         `insert into content_revisions (parent, content, note)
          select $1, content, $3 from content_revisions where id = $2
          returning ${SUMMARY}`,
-        [base, id, note ?? `Restored revision ${id}`],
+        [base, id, note ?? `Restored version ${id}`],
         base,
       );
       if (!rows[0]) throw new UnknownRevisionError(id);

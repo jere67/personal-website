@@ -506,6 +506,9 @@ export function placeNames(doc: unknown, path: Path): string[] {
     } else if (field.kind === 'list' && typeof path[own.length] === 'number') {
       const index = path[own.length] as number;
       const item = getIn(doc, [...own, index]);
+      // The problems may be a moment older than the draft (they are worked out after typing): an item since removed
+      // has no name to give.
+      if (item === undefined) break;
       names.push((field.item.title as (value: unknown, i: number) => string)(item, index));
       fields = field.item.fields;
       at = [...own, index];

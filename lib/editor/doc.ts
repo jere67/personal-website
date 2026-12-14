@@ -81,8 +81,3 @@ export function parsePath(text: string): Path {
   for (const [, key, index] of text.matchAll(/([^.[\]]+)|\[(\d+)\]/g)) path.push(index !== undefined ? Number(index) : key);
   return path;
 }
-
-/** Whether `path` is `prefix` or inside it. */
-export function within(path: Path, prefix: Path): boolean {
-  return prefix.length <= path.length && prefix.every((key, i) => key === path[i]);
-}

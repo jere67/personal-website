@@ -17,12 +17,15 @@ export function DraftDialog({
   onDiscard: (draft: Draft) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const restoreButton = useRef<HTMLButtonElement>(null);
   const { draft, stale } = offer;
   const fits = shapeProblems(draft.content).length === 0;
 
   useEffect(() => {
     const element = dialog.current;
     if (element && !element.open) element.showModal();
+    // Restoring loses nothing, so it is the choice under the keyboard.
+    restoreButton.current?.focus();
   }, []);
 
   return (
@@ -31,8 +34,10 @@ export function DraftDialog({
       className="ed-dialog"
       aria-labelledby="ed-draft-title"
       aria-describedby="ed-draft-text"
-      // A choice is needed: Escape does not close it.
+      // A choice is needed: Escape does not close it. (A browser may close it anyway on a second Escape; it opens
+      // again, since the draft is kept from being overwritten only until the owner chooses.)
       onCancel={(event) => event.preventDefault()}
+      onClose={() => requestAnimationFrame(() => dialog.current?.isConnected && !dialog.current.open && dialog.current.showModal())}
     >
       <h2 id="ed-draft-title">{stale ? 'Unsaved changes on an older version' : 'You have unsaved changes'}</h2>
       <div id="ed-draft-text">
@@ -51,7 +56,7 @@ export function DraftDialog({
       <div className="ed-dialog-actions">
         <button type="button" className="ed-btn quiet" onClick={() => onDiscard(draft)}>Discard them</button>
         {fits && (
-          <button type="button" className="ed-btn primary" autoFocus onClick={() => onRestore(draft)}>
+          <button type="button" className="ed-btn primary" ref={restoreButton} onClick={() => onRestore(draft)}>
             Restore them
           </button>
         )}

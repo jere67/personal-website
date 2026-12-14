@@ -5,17 +5,6 @@ export const IMAGE_KINDS = ['project', 'photo', 'work', 'portrait', 'logo', 'mus
 export type ImageKind = (typeof IMAGE_KINDS)[number];
 export const isImageKind = (value: unknown): value is ImageKind => IMAGE_KINDS.includes(value as ImageKind);
 
-/** What each kind is for: the field of the content document its upload fills. */
-export const KIND_FIELDS: Record<ImageKind, string> = {
-  project: 'A project card and detail: projects.categories[].items[].image',
-  photo: 'A carousel photograph: home.photos[]',
-  work: 'A selected-work picture: home.selectedWork[].image',
-  portrait: 'The portrait: home.portrait',
-  logo: 'A logo: experience.roles[].logo, education.logo, education.activities[].logo',
-  music: 'Cover or artist art: about.music.tracks[].art, about.music.artists[].art',
-  skill: 'A skill icon: experience.skills[].items[].icon',
-};
-
 /**
  * Vercel refuses function request bodies over 4.5 MB before they arrive; the upload route refuses them too, so the
  * answer is the same everywhere and comes with a message.

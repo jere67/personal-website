@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Problem } from './icons';
 
 /** A stable id for the controls of a path. */
-export const idOf = (path: string) => `f-${path.replace(/[^a-zA-Z0-9]+/g, '-')}`;
+export const idOf = (path: string) => `f-${path.replace(/[^a-zA-Z0-9]+/g, '-').replace(/-$/, '')}`;
 
 /** Label, hint, the control and its problems: the frame every field shares. */
 export function FieldFrame({

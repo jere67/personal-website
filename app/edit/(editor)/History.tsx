@@ -81,7 +81,7 @@ export function History({
         <div className="ed-banner bad" role="alert">
           <p>
             The newest version{current ? ` (${current})` : ''} cannot be opened in the editor: its content does not have the shape the pages
-            need. Look at an earlier version and restore it; the site keeps working from the built-in content until then.
+            need. Look at an earlier version and restore it. Until then the site keeps showing the pages it already has.
           </p>
           <ul className="ed-plain-list">
             {broken.slice(0, 5).map((problem) => <li key={problem}><code>{problem}</code></li>)}

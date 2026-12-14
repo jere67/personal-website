@@ -38,7 +38,8 @@ export interface PreviewChannel {
 const postTo = (frame: HTMLIFrameElement | null, message: ToPreview) => frame?.contentWindow?.postMessage(message, location.origin);
 
 /** Talks to the preview frame: sends drafts and where to look, and keeps what it reports. */
-export function usePreview(frame: RefObject<HTMLIFrameElement | null>, content: Content, startAt: Place): PreviewChannel {
+/** `content` null: nothing the pages can render (a broken newest version), so nothing is sent. */
+export function usePreview(frame: RefObject<HTMLIFrameElement | null>, content: Content | null, startAt: Place): PreviewChannel {
   const [state, setState] = useState<PreviewState>({ ready: false, blocked: [], overflow: { frame: null, flow: null }, at: null, scene: null });
   // Kept for the message handler and the timers, which outlive a render.
   const live = useRef({
@@ -62,7 +63,7 @@ export function usePreview(frame: RefObject<HTMLIFrameElement | null>, content: 
           // A new document in the frame (first load, or after switching to the plain page): send it everything.
           current.ready = true;
           current.seq += 1;
-          postTo(frame.current, { type: 'draft', seq: current.seq, content: current.content });
+          if (current.content) postTo(frame.current, { type: 'draft', seq: current.seq, content: current.content });
           postTo(frame.current, { type: 'show', place: current.place, project: current.project });
           if (!current.seen) postTo(frame.current, { type: 'pause', paused: true });
           setState((s) => ({ ...s, ready: true }));
@@ -90,12 +91,12 @@ export function usePreview(frame: RefObject<HTMLIFrameElement | null>, content: 
   useEffect(() => {
     const current = live.current;
     current.content = content;
-    if (!current.ready) return;
+    if (!current.ready || !content) return;
     const send = () => {
       current.timer = 0;
       current.sentAt = performance.now();
       current.seq += 1;
-      postTo(frame.current, { type: 'draft', seq: current.seq, content: current.content });
+      if (current.content) postTo(frame.current, { type: 'draft', seq: current.seq, content: current.content });
     };
     const wait = PREVIEW_INTERVAL - (performance.now() - current.sentAt);
     if (wait <= 0 && !current.timer) send();

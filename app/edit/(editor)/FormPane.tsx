@@ -22,7 +22,6 @@ export function FormPane({
   doc: Content;
   at: Place | null;
   overflow: Overflow[];
-  reveal: unknown;
   viewing: Viewing | null;
   onShow: (place: Place) => void;
   onBack: () => void;

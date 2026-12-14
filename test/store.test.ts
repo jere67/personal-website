@@ -89,7 +89,7 @@ test('restore saves an old document again as a new revision', async () => {
 
   const restored = await store.restore({ id: first.id, base: second.id });
   assert.equal(restored.parent, second.id);
-  assert.equal(restored.note, `Restored revision ${first.id}`);
+  assert.equal(restored.note, `Restored version ${first.id}`);
   assert.deepEqual((await store.latest())?.content, doc(1));
   assert.equal((await store.history()).length, 3);
 
