@@ -38,6 +38,15 @@ test('images on other hosts are refused on save, by path, but still read', () =>
   );
 });
 
+test('schema problems and save-rule problems are listed together, without throwing on garbage', () => {
+  const content = copy() as unknown as { site: { email: string }; home: { portrait: { src: string } }; experience: { roles: { logo: string }[] } };
+  content.site.email = 'nope';
+  content.home.portrait.src = 'not a url at all';
+  content.experience.roles[0].logo = 'https://example.com/a.png';
+  const issues = saveIssues(content, saveRulesOf({}));
+  assert.deepEqual([...new Set(issues.map((i) => i.path))], ['site.email', 'home.portrait.src', 'experience.roles[0].logo']);
+});
+
 test('/uploads/ paths are allowed only where local uploads are stored', () => {
   const content = copy();
   content.home.portrait.src = `/uploads/img/portrait/${'b'.repeat(32)}.webp`;

@@ -56,11 +56,15 @@ function allowedImage(url: string, rules: SaveRules) {
     const local = url === LOCAL_UPLOADS_PREFIX || url.startsWith(`${LOCAL_UPLOADS_PREFIX}/`);
     return !local || rules.localUploads;
   }
-  // The read schema has already made sure anything else is an https URL. Hosts compare in lowercase.
-  return rules.imageHosts.includes(new URL(url).hostname);
+  // Anything that is not an https URL already fails the read schema's own check. Hosts compare in lowercase.
+  return URL.canParse(url) && rules.imageHosts.includes(new URL(url).hostname);
 }
 
-/** The problems that stop `content` from being saved; empty when it may be. `content` must pass the schema. */
+/**
+ * The problems that stop `content` from being saved, by path; empty when it may be. Includes the content schema's
+ * own problems, so one call lists everything. Capacity limits added here should run on the parsed document once
+ * the schema passes.
+ */
 export function saveIssues(content: unknown, rules: SaveRules): Issue[] {
   const image = imageUrl.refine((url) => allowedImage(url, rules), {
     message:
