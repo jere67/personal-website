@@ -1,38 +1,42 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
-import "./globals.css";
-import { ThemeProvider } from "./provider";
-import StarsCanvas from "@/components/Background";
+import type { Metadata, Viewport } from 'next';
+import localFont from 'next/font/local';
 import { Analytics } from '@vercel/analytics/next';
+import { SITE } from '@/data/content';
+import './globals.css';
 
-const inter = Inter({ subsets: ["latin"] });
+// Clash Display and Switzer: Fontshare free licence. B612 Mono: SIL Open Font License.
+const display = localFont({
+  variable: '--font-display',
+  src: [
+    { path: './fonts/clash-display-500.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/clash-display-600.woff2', weight: '600', style: 'normal' },
+  ],
+});
+const body = localFont({
+  variable: '--font-body',
+  src: [
+    { path: './fonts/switzer-400.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/switzer-500.woff2', weight: '500', style: 'normal' },
+  ],
+});
+const mono = localFont({ variable: '--font-mono', src: './fonts/b612-mono-400.woff2', weight: '400', style: 'normal' });
 
 export const metadata: Metadata = {
-  title: "Jeremy Moon's Website",
-  description: "Portfolio",
+  metadataBase: new URL(SITE.url),
+  title: SITE.name,
+  description: SITE.description,
+  icons: { icon: '/icon.png' },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { themeColor: '#05070a', colorScheme: 'dark' };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <link rel="icon" href="/icon.png" sizes="any" />
-      </head>
-      <body className={inter.className}>
-        <StarsCanvas/>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="dark"
-          enableSystem
-          disableTransitionOnChange
-        >
-          {children}
-          <Analytics />
-        </ThemeProvider>
+    // The pre-paint script and the scene engine set attributes on <html> that React does not render.
+    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`} suppressHydrationWarning>
+      <body>
+        {children}
+        <Analytics />
       </body>
     </html>
   );

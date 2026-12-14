@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="Screenshot of Website" src="./public/personal_website.png">
+  <img alt="Screenshot of Website" src="./.github/screenshot.jpg">
 </p>
 
 <h1 align="center">
@@ -20,17 +20,13 @@ Hello and welcome to my portfolio website! My name is Jeremy Moon, and I am a st
 
 ## ⭐ Features
 - ⚡️ Next.js 16 with App Router and Turbopack
-- 🛜 Server and Client Side Rendering
-- 🎨 Tailwind CSS v4 - for modern styling
-- 🃏 Aceternity UI - accessible UI components
+- 🌌 One continuous 3D scene in Three.js: the Moon, the Earth, Jupiter and Neptune, from NASA imagery
+- 🚀 Hyperspace jump between pages, with real addresses and working back and forward buttons
+- 📱 Fully responsive: a fixed frame on desktop, a scrolling page on phones and tablets
+- 🪶 Lighter textures on phones, and images loaded only when needed
 - 🛡 Strict TypeScript and ESLint configuration
-- 📱 Fully Responsive
-- 💠 Three.js for rendering 3D elements
-- 🌎 3D Globe
-- 🎨 Animation - using Motion
 - 🖼️ Autoplay Image Carousel
 - 📇 Interactive Project Cards
-- ☄️ Automatic Scroll Tracking with Tracing Beam 
 - ⏱️ REST API routing with Wakatime API
 - 🎵 Currently or last played song from Spotify, read through the ListenBrainz API
 - 🖇️ Deployed with Vercel
