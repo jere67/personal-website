@@ -93,7 +93,9 @@ export function PreviewRoot() {
     const onMessage = (event: MessageEvent<ToPreview>) => {
       if (!acceptMessage(event, editor, location.origin)) return;
       const message = event.data;
-      if (message.type === 'draft') {
+      if (message.type === 'hello') {
+        post({ type: 'ready' });
+      } else if (message.type === 'draft') {
         const blocked = renderBlockers(message.content);
         if (blocked.length) post({ type: 'rendered', seq: message.seq, blocked });
         else setShown({ seq: message.seq, content: message.content });

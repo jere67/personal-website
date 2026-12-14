@@ -32,6 +32,11 @@ export interface Overflow {
 }
 
 export type ToPreview =
+  /**
+   * The editor is listening. The frame can load and announce itself before the editor's own page is running (Safari
+   * often does), so the editor asks once it listens, and the preview answers with `ready` again.
+   */
+  | { type: 'hello' }
   | { type: 'draft'; seq: number; content: Content }
   | { type: 'show'; place: Place; project?: { category: number; index: number } | null }
   | { type: 'pause'; paused: boolean };

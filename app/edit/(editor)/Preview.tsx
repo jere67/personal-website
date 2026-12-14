@@ -36,6 +36,7 @@ export interface PreviewChannel {
 }
 
 const postTo = (frame: HTMLIFrameElement | null, message: ToPreview) => frame?.contentWindow?.postMessage(message, location.origin);
+const greet = (frame: RefObject<HTMLIFrameElement | null>) => postTo(frame.current, { type: 'hello' });
 
 /** Talks to the preview frame: sends drafts and where to look, and keeps what it reports. */
 /** `content` null: nothing the pages can render (a broken newest version), so nothing is sent. */
@@ -84,6 +85,9 @@ export function usePreview(frame: RefObject<HTMLIFrameElement | null>, content: 
       }
     }
     window.addEventListener('message', onMessage);
+    // The frame may have said `ready` before this listened; ask again. A frame still loading misses this and says
+    // `ready` itself when it starts.
+    greet(frame);
     return () => window.removeEventListener('message', onMessage);
   }, [frame]);
 
