@@ -10,7 +10,7 @@ export const BUNDLED_CONTENT: Content = {
   site: {
     name: "Jeremy Moon",
     description: "Jeremy Moon. Senior at the University of Michigan, B.S.E. Computer Science.",
-    url: "https://jeremymoon.dev",
+    url: "https://www.jeremymoon.dev",
     email: "jeremoon@umich.edu",
     profiles: [
       {
