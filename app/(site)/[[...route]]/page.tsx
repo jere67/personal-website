@@ -9,6 +9,12 @@ import { getContent, getContentRevision } from '@/lib/content';
 // changes (lib/content); any other address is a 404.
 export const dynamicParams = false;
 
+/**
+ * A page is regenerated after a save, and that read waits up to 25 seconds for the database to wake (lib/content).
+ * The limit is stated so the host's default (10 seconds on some Vercel plans) does not cut the wait short.
+ */
+export const maxDuration = 30;
+
 type Params = { route?: string[] };
 
 export function generateStaticParams(): Params[] {

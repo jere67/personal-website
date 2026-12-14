@@ -8,6 +8,12 @@ import { getImageStorage } from '@/lib/images';
 import { IMAGE_KINDS, isImageKind, MAX_UPLOAD_BYTES } from '@/lib/images/kinds';
 import { ImageRejected, processUpload } from '@/lib/images/process';
 
+/**
+ * Decoding, resizing and storing one image takes a second or two. The limit is stated so the route does not depend on
+ * the host's default, which is 10 seconds on some Vercel plans and can be too short for a large photograph.
+ */
+export const maxDuration = 30;
+
 const tooLarge = () =>
   jsonResponse({ error: `The file is larger than ${MAX_UPLOAD_BYTES / 1_000_000} MB. Shrink it before uploading.` }, 413);
 
