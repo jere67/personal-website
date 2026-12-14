@@ -12,15 +12,16 @@
 // Each file is named by the SHA-256 of its bytes under a folder per kind, so a name always means the same bytes:
 // files can be cached forever and are never overwritten with something else.
 //
-// Variant sizes and WebP qualities follow the existing files under public/space/v1/img/ (see VARIANTS below).
+// Variant sizes and WebP qualities follow the existing files under public/space/v1/img/ (VARIANTS in ./kinds.ts).
 //
 // Plain TypeScript with no Next.js imports; the storage is passed in, so `node --test` covers it directly.
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
-import type { ImageKind } from './kinds.ts';
+import { VARIANTS, type ImageKind, type Size, type Variant } from './kinds.ts';
 
 export type { ImageKind };
+export { VARIANTS };
 
 /** Where processed files go. `put` stores the bytes at `path` (if nothing is there yet) and returns their URL. */
 export interface ImageStorage {
@@ -45,41 +46,6 @@ export interface UploadValues {
   skill: { src: string };
 }
 
-/**
- * How one variant is sized. `width`: at most this wide. `long`: the longer side at most this. `short`: the shorter
- * side at most this. `box`: within a square of this side. `square`: cropped to a centred square of this side.
- * All of them keep the image's own size when it is smaller: nothing is enlarged.
- */
-type Size = { width: number } | { long: number } | { short: number } | { box: number } | { square: number };
-interface Variant {
-  size: Size;
-  quality: number;
-}
-
-/**
- * Measured from the existing files and from how app/globals.css draws them (1rem = 10 design pixels on the
- * 1440 x 900 frame). Qualities are estimates: re-encoding a decoded file at each quality and taking the one whose
- * size comes closest to the file's own.
- */
-export const VARIANTS = {
-  // projects/*.webp are 640 wide (cards in a three-column grid), projects/*-lg.webp 1400 wide (the detail, 60rem):
-  // both at quality about 85. Smaller sources keep their size.
-  project: { thumb: { size: { width: 640 }, quality: 85 }, large: { size: { width: 1400 }, quality: 85 } },
-  // photos/photo*.webp have a long side of 1600 (the carousel frame is 72 x 48rem), quality about 90;
-  // photos/thumb*.webp a long side of 200 (a tenth of the frame's width), quality about 80.
-  photo: { src: { size: { long: 1600 }, quality: 90 }, thumb: { size: { long: 200 }, quality: 80 } },
-  // project-*-thumb.webp are 520 wide: twice the 43% column of the selected-work plate. Quality about 85.
-  work: { src: { size: { width: 520 }, quality: 85 } },
-  // portrait_circle.webp is 589 x 640, drawn as a 28rem circle with object-fit: cover, so its shorter side is what
-  // must reach 2x: 560. Quality about 90.
-  portrait: { src: { size: { short: 560 }, quality: 90 } },
-  // logos/*.webp are 112 x 112 squares (drawn at up to 5.2rem with object-fit: cover), quality about 90.
-  logo: { src: { size: { square: 112 }, quality: 90 } },
-  // music/*.webp are 192 x 192 squares (drawn at 4.4rem with object-fit: cover), quality about 85.
-  music: { src: { size: { square: 192 }, quality: 85 } },
-  // A sprite tile is 96 x 96 (tech-sprite.webp is 864 x 672, 9 x 7), drawn at 2.8rem with object-fit: contain.
-  skill: { src: { size: { box: 96 }, quality: 85 } },
-} as const satisfies Record<ImageKind, Record<string, Variant>>;
 
 const SVG_KINDS: readonly ImageKind[] = ['logo', 'skill'];
 const ACCEPTED_FORMATS = new Set(['jpeg', 'png', 'webp', 'gif', 'tiff', 'heif', 'svg']);
