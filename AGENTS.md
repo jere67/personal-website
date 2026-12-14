@@ -157,7 +157,9 @@ The site is built to stay inside Vercel's free plan.
 
 - `DATABASE_URL` (optional): a Postgres connection string for the content database.
   Without it (or with it empty) the site renders the bundled content and needs no database at all.
-  In production it is Neon's pooled connection string; TLS comes from the string itself, and `sslmode=verify-full` avoids node-postgres's warning about `require`.
+  In production it is Neon's pooled connection string, managed by Neon's Vercel integration with `sslmode=require`.
+  The store rewrites `prefer`, `require` and `verify-ca` to `verify-full` (`withVerifiedTls` in `lib/content/store.ts`), so the certificate and host name are always checked and node-postgres does not warn that its next major version will weaken those modes.
+  `channel_binding` in the string is ignored by node-postgres, and the store does not turn channel binding on: `verify-full` already rules out the man in the middle it guards against.
   It must be set for builds as well as at runtime, since the pages are rendered at build time.
   With it set, the database must be reachable and set up (`npm run db:setup`) when the site builds, or the build fails rather than publishing the bundled content.
   Locally, run `npm run db:dev` and use `postgresql://postgres:postgres@127.0.0.1:54320/postgres`.

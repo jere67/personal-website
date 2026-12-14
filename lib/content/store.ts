@@ -92,12 +92,30 @@ const summaryOf = (row: Row): RevisionSummary => ({ id: row.id, parent: row.pare
 const revisionOf = (row: Row): Revision => ({ ...summaryOf(row), content: row.content });
 
 /**
+ * The connection string with full TLS certificate verification made explicit.
+ *
+ * Neon's Vercel integration supplies `sslmode=require`, and nobody can edit that value. node-postgres 8 treats
+ * `prefer`, `require` and `verify-ca` as `verify-full` (it checks the certificate chain and the host name) but
+ * warns on every start that its next major version will give them libpq's weaker meaning: `require` encrypts
+ * without checking who answers, `prefer` does not even insist on TLS. Rewriting them to `verify-full` keeps today's
+ * protection when the driver is upgraded and silences the warning.
+ *
+ * A string with no sslmode or with `sslmode=disable` is left alone (the local PGlite server has no TLS), and so is
+ * `no-verify`, which can only be an explicit choice. pg also ignores `channel_binding` in the string; channel binding
+ * is not turned on here, because `verify-full` already rules out the man in the middle it guards against.
+ */
+export function withVerifiedTls(connectionString: string): string {
+  return connectionString.replace(/([?&]sslmode=)(?:prefer|require|verify-ca)(?=&|#|$)/g, '$1verify-full');
+}
+
+/**
  * A store on the Postgres database at `connectionString`. TLS and the other connection settings come from the
- * connection string itself (Neon's carries sslmode; the local PGlite server needs none).
+ * connection string itself (Neon's carries sslmode; the local PGlite server needs none), with certificate
+ * verification always on when the string asks for TLS (withVerifiedTls above).
  */
 export function createPostgresStore(connectionString: string): ContentStore {
   const pool = new pg.Pool({
-    connectionString,
+    connectionString: withVerifiedTls(connectionString),
     // Pages are built by several workers at once, each with its own pool; a few connections each is plenty.
     max: 3,
     // Bounded, so an unreachable database fails a read instead of hanging it. Ten seconds leaves room for a

@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { after, before, beforeEach, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
-import { createPostgresStore, MissingTableError, StaleBaseError, UnknownRevisionError, type ContentStore } from '../lib/content/store.ts';
+import { createPostgresStore, MissingTableError, StaleBaseError, UnknownRevisionError, withVerifiedTls, type ContentStore } from '../lib/content/store.ts';
 
 let db: PGlite;
 let server: PGLiteSocketServer;
@@ -104,5 +104,25 @@ test('a database without the content table says so', async () => {
     await assert.rejects(store.save({ content: doc(1), base: null }), MissingTableError);
   } finally {
     await db.exec('alter table content_revisions_aside rename to content_revisions');
+  }
+});
+
+test('connection strings that ask for TLS verify the certificate in full', () => {
+  const neon = 'postgresql://user:p%40ss@ep-x-pooler.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require';
+  assert.equal(withVerifiedTls(neon), neon.replace('sslmode=require', 'sslmode=verify-full'));
+  for (const mode of ['prefer', 'require', 'verify-ca']) {
+    assert.equal(withVerifiedTls(`postgres://h/db?sslmode=${mode}`), 'postgres://h/db?sslmode=verify-full');
+    assert.equal(withVerifiedTls(`postgres://h/db?a=1&sslmode=${mode}&b=2`), 'postgres://h/db?a=1&sslmode=verify-full&b=2');
+  }
+  // Left alone: no TLS asked for, TLS already verified, an explicit opt-out, and look-alike parameters.
+  for (const url of [
+    'postgresql://postgres:postgres@127.0.0.1:54320/postgres',
+    'postgres://h/db?sslmode=disable',
+    'postgres://h/db?sslmode=verify-full',
+    'postgres://h/db?sslmode=no-verify',
+    'postgres://h/db?xsslmode=require',
+    'postgres://h/db?sslmode=requireX',
+  ]) {
+    assert.equal(withVerifiedTls(url), url);
   }
 });
