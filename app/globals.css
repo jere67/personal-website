@@ -667,9 +667,13 @@ html:not([data-layout='frame']) .pdlg-body { max-height: none; overflow: visible
 html:not([data-layout='frame']) .pdlg-body h2 { margin-right: 0; }
 html:not([data-layout='frame']) .pdlg-x { right: 2rem; top: 1rem; min-height: 4.4rem; }
 
+/* Below this width the bar has no room for the profile links beside the page tabs; Contact lists them too. */
+@media (max-width: 1023px) {
+  html:not([data-layout='frame']) .links { display: none; }
+}
+
 /* Phones: one column for everything */
 @media (max-width: 699px) {
-  html:not([data-layout='frame']) .links { display: none; }
   html:not([data-layout='frame']) .tabs { flex: 1; justify-content: space-between; gap: 0; }
   html:not([data-layout='frame']) .pplate { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
   html:not([data-layout='frame']) :is(.music, .pgrid, .awards, .courses) { grid-template-columns: minmax(0, 1fr); }
