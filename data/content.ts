@@ -22,6 +22,16 @@ export const BUNDLED_CONTENT: Content = {
         name: "LinkedIn",
         handle: "linkedin.com/in/jeremy-moon7",
         url: "https://www.linkedin.com/in/jeremy-moon7/"
+      },
+      {
+        name: "X",
+        handle: "x.com/_jeremymoon",
+        url: "https://x.com/_jeremymoon"
+      },
+      {
+        name: "Google Scholar",
+        handle: "scholar.google.com",
+        url: "https://scholar.google.com/citations?user=crhO4LcAAAAJ&hl=en"
       }
     ]
   },
